@@ -558,6 +558,18 @@ function pruefungen(W){
     });
   });
   W.applyTheme("light"); W.setzeAkzent(null);
+  var inApp = W.document.body.classList.contains("in-app"), merkt = W.localStorage.getItem("rankit-theme"), merktIch = W.localStorage.getItem("rankit-theme:"+W.myUserId);
+  W.document.body.classList.remove("in-app");
+  gleich("Ohne eigene Wahl gilt die Farbe des Handys", [W.farbeGilt("", null, true), W.farbeGilt("", null, false)], ["dark","light"]);
+  gleich("Die eigene Wahl geht vor", [W.farbeGilt("?f=dark", "light", true), W.farbeGilt("", "dark", false)], ["light","dark"]);
+  W.document.body.classList.add("in-app");
+  gleich("In der App gilt die Farbe, mit der sie gestartet ist", [W.farbeGilt("?h=5&f=dark", "light", false), W.farbeGilt("?h=5&f=light", "dark", true), W.farbeGilt("?h=4", "dark", false)], ["dark","light","dark"]);
+  W.document.body.classList.toggle("in-app", inApp);
+  W.localStorage.removeItem("rankit-theme"); W.applyTheme("dark");
+  gleich("Bloßes Faerben merkt sich nichts", W.localStorage.getItem("rankit-theme"), null);
+  W.farbeWechseln();
+  gleich("Der Schalter wechselt und merkt es sich", [W.document.documentElement.getAttribute("data-theme"), W.localStorage.getItem("rankit-theme"), W.localStorage.getItem("rankit-theme:"+W.myUserId)], ["light","light","light"]);
+  [["rankit-theme", merkt], ["rankit-theme:"+W.myUserId, merktIch]].forEach(function(p){ if(p[1]===null) W.localStorage.removeItem(p[0]); else W.localStorage.setItem(p[0], p[1]); });
   pruefe("Jede Farbe bleibt in beiden Modi lesbar (mindestens 4,5:1)",
     schlimmste >= 4.5, "schlechtester Wert " + schlimmste.toFixed(2) + ":1 bei " + wo);
 

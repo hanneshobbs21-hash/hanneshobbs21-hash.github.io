@@ -2484,6 +2484,8 @@
 
   .eh-gruss { font-size: 24px; font-weight: 800; letter-spacing: -.02em; margin: 6px 0 4px; }
   .eh-unter { font-size: 14px; color: var(--muted); line-height: 1.45; }
+  /* Der Knopf ist hoeher als der Gruss und stiess an die Zeile darunter */
+  .eh-kopf + .eh-unter { margin-top: 12px; }
   .eh-karte { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 76px; text-align: left;
     padding: 14px 16px; margin-bottom: 10px; border-radius: 18px; border: 1px solid var(--border);
     background: var(--surface); color: var(--text); font-family: inherit; cursor: pointer; }
@@ -14394,10 +14396,30 @@
        Schrift Richtung Schwarz. */
     seitenFarbeAusProfil();
     setzeAkzent(myProfile && myProfile.accent, myProfile && myProfile.accent2);
-    try{ localStorage.setItem(myUserId?"rankit-theme:"+myUserId:"rankit-theme", t); }catch(e){}
   }
-  try{ applyTheme(localStorage.getItem("rankit-theme")||"light"); }catch(e){ applyTheme("light"); }
-  themebtn.onclick=function(){ applyTheme(document.documentElement.getAttribute("data-theme")==="dark"?"light":"dark"); };
+  /* In der Android-App gilt, womit sie gestartet ist (f=…): den Streifen mit
+     der Gestenleiste kann nur sie faerben. Sonst die eigene Wahl, sonst das Handy. */
+  function farbeGilt(suche, wahl, handyDunkel){
+    var app = document.body.classList.contains("in-app") && /[?&]f=(dark|light)/.exec(suche);
+    return app ? app[1] : (wahl || (handyDunkel ? "dark" : "light"));
+  }
+  function farbeJetzt(){
+    var wahl = null;
+    try{ wahl = (myUserId && localStorage.getItem("rankit-theme:"+myUserId)) || localStorage.getItem("rankit-theme"); }catch(e){}
+    return farbeGilt(location.search, wahl, !!(window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches));
+  }
+  /* Nur merken, was jemand selbst gewaehlt hat. Vorher wurde schon beim ersten
+     Start "hell" gespeichert, und die Einstellung des Handys kam nie zum Zug. */
+  function farbeWechseln(){
+    var t = document.documentElement.getAttribute("data-theme")==="dark" ? "light" : "dark";
+    applyTheme(t);
+    try{ localStorage.setItem("rankit-theme", t); if(myUserId) localStorage.setItem("rankit-theme:"+myUserId, t); }catch(e){}
+    if(uhrBruecke() && merker("huelle")>=5) setTimeout(function(){ uhrRuf("farbe?t="+t); }, 300);
+  }
+  /* Vor der Farbe, denn die richtet sich danach */
+  if(navigator.standalone || (window.matchMedia && matchMedia("(display-mode: standalone)").matches)) document.body.classList.add("in-app");
+  applyTheme(farbeJetzt());
+  themebtn.onclick=farbeWechseln;
 
   document.querySelectorAll(".botnav .nav").forEach(function(n){ n.onclick=function(){ go(n.dataset.nav); }; });
   showView("shorts");
@@ -14491,7 +14513,7 @@
       Object.assign(myProfile,{display_name:"Du",handle:"du",profilStil:profilStilLokal(myUserId),accent:null,accent2:null,
         cover:null,avatar:null,bio:"",city:"",region:"",country:"",continent:"",kontoTyp:"person",vereinId:null,interests:[]}); 
       profileUser="Du";
-      try{applyTheme((myUserId&&localStorage.getItem("rankit-theme:"+myUserId))||localStorage.getItem("rankit-theme")||"light");}catch(e){applyTheme("light");}
+      applyTheme(farbeJetzt());
     }
     var l=document.getElementById("login");
     if(session){
@@ -15049,7 +15071,6 @@
     sb.auth.onAuthStateChange(function(_e, session){ updateAuthUI(session); });
   }
   /* Wer die App schon auf dem Startbildschirm hat, muss sie nicht holen */
-  if(navigator.standalone || (window.matchMedia && matchMedia("(display-mode: standalone)").matches)) document.body.classList.add("in-app");
   setzeEinfach(EINFACH);
   uhrAnnehmen();
   initAuth();

@@ -1,5 +1,5 @@
 /* rankit service worker — install + offline shell + notifications */
-const CACHE = "rankit-v89";
+const CACHE = "rankit-v90";
 const ASSETS = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./icon-180.png"];
 
 self.addEventListener("install", (e) => {

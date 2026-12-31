@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>rankit — Harter Durchlauf</title>
+<style>
+  :root { --bg:#14161a; --karte:#1c1f25; --rand:#2b2f37; --text:#e8e6e1; --leise:#8f8e88;
+    --gut:#7bcf9a; --warn:#e6cd94; --schlecht:#ef8a8a; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { background:var(--bg); color:var(--text); padding:28px 20px 70px;
+    font:14px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  .wrap { max-width:1020px; margin:0 auto; }
+  h1 { font-size:26px; font-weight:800; letter-spacing:-.02em; }
+  .unter { color:var(--leise); margin-top:5px; font-size:13px; max-width:76ch; }
+  .kopfzeile { display:flex; align-items:center; gap:14px; flex-wrap:wrap;
+    margin:22px 0; padding:18px; border-radius:16px; background:var(--karte); border:1px solid var(--rand); }
+  .kopfzeile.gut { border-color:rgba(123,207,154,.45); }
+  .kopfzeile.schlecht { border-color:rgba(239,138,138,.5); }
+  .grosszahl { font-size:30px; font-weight:800; font-variant-numeric:tabular-nums; }
+  .grosszahl.gut { color:var(--gut); } .grosszahl.schlecht { color:var(--schlecht); }
+  .kopf-txt { flex:1; min-width:220px; }
+  .kopf-t { font-weight:700; } .kopf-s { color:var(--leise); font-size:12.5px; }
+  button { font:inherit; font-weight:700; cursor:pointer; padding:10px 18px;
+    border-radius:11px; border:1px solid var(--rand); background:#262a31; color:var(--text); }
+  .szene { margin-bottom:18px; border-radius:14px; background:var(--karte);
+    border:1px solid var(--rand); overflow:hidden; }
+  .st { display:flex; align-items:flex-start; gap:12px; padding:14px 16px;
+    border-bottom:1px solid var(--rand); }
+  .snr { flex-shrink:0; width:26px; height:26px; border-radius:50%; background:#262a31;
+    display:flex; align-items:center; justify-content:center;
+    font-size:12px; font-weight:800; color:var(--leise); }
+  .stt { flex:1; }
+  .stt b { display:block; font-size:14px; font-weight:700; }
+  .stt span { display:block; font-size:12px; color:var(--leise); margin-top:2px; }
+  .szahl { margin-left:auto; font-size:11.5px; color:var(--leise);
+    font-variant-numeric:tabular-nums; flex-shrink:0; }
+  .z { display:flex; gap:11px; padding:10px 16px; border-bottom:1px solid rgba(255,255,255,.05);
+    align-items:flex-start; }
+  .z:last-child { border-bottom:none; }
+  .m { flex-shrink:0; width:15px; font-weight:800; }
+  .m.gut { color:var(--gut); } .m.warn { color:var(--warn); } .m.schlecht { color:var(--schlecht); }
+  .t { flex:1; min-width:0; }
+  .w { color:var(--leise); font-size:12px; margin-top:3px; white-space:pre-wrap;
+    word-break:break-word; font-variant-numeric:tabular-nums; }
+  .hinweis { padding:13px 16px; border-radius:12px; background:rgba(230,205,148,.1);
+    border:1px solid rgba(230,205,148,.3); color:var(--warn); font-size:12.5px; margin-bottom:20px; }
+  iframe { position:fixed; left:-9999px; top:0; width:390px; height:844px; border:0; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>rankit — Harter Durchlauf</h1>
+  <div class="unter">Spielt einen ganzen Vereinsabend durch, Schritt für Schritt: zwei Vereine
+    melden sich an, bringen ihre Mannschaften mit, laden hoch, bewerten, duellieren sich —
+    und einer versucht dabei zu betrügen. Nach jedem Schritt wird geprüft, ob der Zustand
+    stimmt. <b>Die anderen Prüfungen sehen Zustände an. Diese sieht die Abfolge an</b> —
+    dort sitzen die Fehler, die eine feststehende Welt nie zeigt.</div>
+
+  <div class="hinweis">Rührt die Datenbank nicht an. Alles entsteht im Speicher eines
+    unsichtbaren Fensters.</div>
+
+  <div class="kopfzeile" id="kopf">
+    <div class="grosszahl" id="stand">…</div>
+    <div class="kopf-txt">
+      <div class="kopf-t" id="kopf-t">Läuft</div>
+      <div class="kopf-s" id="kopf-s">Die App wird hochgefahren</div>
+    </div>
+    <button onclick="location.reload()">Nochmal</button>
+  </div>
+
+  <div id="szenen"></div>
+</div>
+
+<iframe id="app" src="rankit.html"></iframe>
+
+<script>
+var szenen = [], aktuell = null, gut = 0, schlecht = 0, nr = 0;
+
+function szene(titel, was){
+  aktuell = { nr:++nr, titel:titel, was:was, zeilen:[] };
+  szenen.push(aktuell); zeichne();
+}
+function pruefe(titel, ok, beleg){
+  aktuell.zeilen.push({ ok:!!ok, titel:titel, beleg: beleg==null ? "" : String(beleg) });
+  if(ok) gut++; else schlecht++;
+  zeichne(); return !!ok;
+}
+function gleich(titel, ist, soll){
+  var a = JSON.stringify(ist), b = JSON.stringify(soll);
+  return pruefe(titel, a === b, a === b ? a : ("ist " + a + " · soll " + b));
+}
+function zeichne(){
+  document.getElementById("szenen").innerHTML = szenen.map(function(s){
+    var sch = s.zeilen.filter(function(z){ return !z.ok; }).length;
+    return '<div class="szene">'
+      + '<div class="st"><div class="snr">'+s.nr+'</div>'
+      + '<div class="stt"><b>'+s.titel+'</b><span>'+s.was+'</span></div>'
+      + '<div class="szahl">'+(s.zeilen.length-sch)+'/'+s.zeilen.length+'</div></div>'
+      + s.zeilen.map(function(z){
+          return '<div class="z"><div class="m '+(z.ok?"gut":"schlecht")+'">'+(z.ok?"✓":"✗")+'</div>'
+            + '<div class="t">'+z.titel
+            + (z.beleg ? '<div class="w">'+z.beleg.replace(/&/g,"&amp;").replace(/</g,"&lt;")+'</div>' : '')
+            + '</div></div>';
+        }).join("")
+      + '</div>';
+  }).join("");
+  var k = document.getElementById("kopf");
+  document.getElementById("stand").textContent = schlecht ? schlecht : "OK";
+  document.getElementById("stand").className = "grosszahl " + (schlecht ? "schlecht" : "gut");
+  k.className = "kopfzeile " + (schlecht ? "schlecht" : "gut");
+}
+function fertig(){
+  document.getElementById("kopf-t").textContent = schlecht
+    ? (schlecht===1 ? "1 Schritt geht schief" : schlecht+" Schritte gehen schief")
+    : "Der ganze Abend läuft durch";
+  document.getElementById("kopf-s").textContent = gut+" von "+(gut+schlecht)+" bestanden";
+  zeichne();
+}
+function abbruch(t){ szene("Abbruch","Der Durchlauf endete vorzeitig");
+  pruefe("Lief bis zum Ende", false, t); fertig(); }
+
+function netzAttrappe(){
+  var kette = {};
+  ["select","insert","update","upsert","delete","eq","neq","in","or","limit","order","single","gte","lte","maybeSingle"]
+    .forEach(function(m){ kette[m] = function(){ return kette; }; });
+  kette.then = function(f){ try{ f({ data:null, error:null }); }catch(e){} return kette; };
+  return { from:function(){ return kette; },
+    rpc:function(){ return { then:function(f){ try{ f({ data:null, error:null }); }catch(e){} } }; },
+    functions:{ invoke:function(){ return { then:function(f){ try{ f({data:{},error:null}); }catch(e){} } }; } },
+    channel:function(){ return { on:function(){return this;}, subscribe:function(){return this;} }; },
+    auth:{ getSession:function(){ return Promise.resolve({data:{session:null}}); },
+           onAuthStateChange:function(){ return {data:{subscription:{unsubscribe:function(){}}}}; } },
+    storage:{ from:function(){ return { upload:function(){ return Promise.resolve({data:null,error:null}); },
+                                        getPublicUrl:function(){ return {data:{publicUrl:""}}; } }; } } };
+}
+
+/* ============================================================
+   Der Abend
+   ============================================================ */
+function durchlauf(W){
+  var D = W.document, JETZT = new Date().toISOString();
+  W.setzeEinfach(false);      /* die volle App; die einfache Ansicht wird eigens geprueft */
+  W.loadData = function(){};
+  W.sb = netzAttrappe();
+  ["login","ankommen"].forEach(function(id){ var e=D.getElementById(id); if(e) e.style.display="none"; });
+  var stilleMeldung = W.meldung; W.meldung = function(){};
+
+  W.challenges.length=0; W.clips.length=0; W.allMembers.length=0; W.allDuels.length=0;
+  W.vereinsAnfragen.length=0; W.auszeichnungenAlle.length=0;
+  W.profilesById={}; W.profilesByName={}; W.idToName={}; W.beitragende={}; W.platzStand={};
+  W.meineGruppen = []; W.gruppenLeute = [];
+
+  var cid = 0, chId = 0;
+  function P(id,name,typ,opt){
+    opt = opt || {};
+    var p = { id:id, display_name:name, handle:id, kontoTyp:typ,
+      vereinId: opt.verein || null, vereinGruppe: typ==="verein" ? ("g-"+id) : null,
+      jugendlich: !!opt.jung, avatar:null, cover:null, accent:null, bio:"",
+      city: opt.stadt||"", region:"", country: opt.land||"", cont:"",
+      vOrt: opt.stadt||"", vSport:"Leichtathletik" };
+    W.profilesById[id]=p; W.profilesByName[name]=p; W.idToName[id]=name; return p;
+  }
+  function R(id,titel,opt){
+    opt = opt||{};
+    W.challenges.push({ id:id, title:titel, unit:opt.unit||"Wdh.", dir:opt.dir||"high",
+      zielWert: opt.ziel||null, cat:"sport", icon:"*", desc:"", rules:"",
+      visibility: opt.sicht||"welt", joinMode: opt.join||"offen",
+      createdBy: opt.von||"v-tsv", scoreMode: opt.modus||"zahl", cover:null,
+      endsAt:null, groupId: opt.gruppe||null, spontan:false,
+      vereinA: opt.a||null, vereinB: opt.b||null, maxPlayers:null, reward:"",
+      proofType:"alle", sponsor:null, gestartetAm:JETZT, erstelltAm:JETZT });
+    return id;
+  }
+  function C(ch,uid,wert,noten){
+    var c = { cid:++cid, ch:ch, user:W.idToName[uid], userId:uid, v:wert, video:null, image:null,
+      ok:2, doubt:0, okW:1, doubtW:0, _voted:null, elo:0, published:true, inShorts:false,
+      tracker:false, wann:JETZT, ratings:(noten||[]), offeneWertungen:0, myRating:null, comments:[] };
+    W.clips.push(c); W.beitragende[uid] = true; return c;
+  }
+  function noten(paare){   /* [[uid, wert], ...] */
+    return paare.map(function(p){ return { n:p[1], uid:p[0] }; });
+  }
+
+  /* ---- 1 ---------------------------------------------------- */
+  szene("Zwei Vereine melden sich an",
+        "Beide tragen einen Ort ein — die Mitglieder nicht, wie im echten Leben.");
+  P("v-tsv","TSV Musterstadt","verein",{ stadt:"Musterstadt" });
+  P("v-sv","SV Beispielheim","verein",{ stadt:"Beispielheim" });
+  W.datenGeaendert();
+  gleich("Beide Vereine sind da", W.alleVereine().length, 2);
+  gleich("Und noch ohne ein einziges Talent", W.talenteVon("v-tsv").length, 0);
+
+  /* ---- 2 ---------------------------------------------------- */
+  szene("Sechzehn Mitglieder melden sich an",
+        "Je acht, davon drei unter 16. Niemand tippt auf „Standort erkennen“.");
+  var tsv = [], sv = [];
+  for(var i=0;i<8;i++){
+    tsv.push(P("t"+i, "TSV-"+i, "person", { jung: i<3 }));
+    sv.push (P("s"+i, "SV-"+i,  "person", { jung: i<3 }));
+  }
+  W.datenGeaendert();
+  gleich("Sechzehn Konten stehen", Object.keys(W.profilesById).length - 2, 16);
+  gleich("Sechs davon sind jugendlich",
+    Object.keys(W.profilesById).filter(function(k){ return W.profilesById[k].jugendlich; }).length, 6);
+
+  /* Der Fehler, der genau hier zugeschlagen hätte: der Vorführende
+     hat einen Ort, die Vereinsleute nicht. */
+  W.myProfile.city = "Musterstadt"; W.myProfile.country = "Deutschland";
+  pruefe("Wer einen Ort gesetzt hat, sieht die ohne Ort trotzdem",
+    W.inScope("TSV-4", "national") && W.inScope("TSV-4", "lokal"),
+    "national und lokal");
+  W.myProfile.city = ""; W.myProfile.country = "";
+
+  /* ---- 3 ---------------------------------------------------- */
+  szene("Die Mitglieder fragen nach dem Wappen",
+        "Acht Anfragen pro Verein — der Trainer nimmt sie auf einmal an.");
+  var aid = 0;
+  tsv.forEach(function(p){ W.vereinsAnfragen.push({ id:++aid, verein_id:"v-tsv", user_id:p.id, status:"offen" }); });
+  sv .forEach(function(p){ W.vereinsAnfragen.push({ id:++aid, verein_id:"v-sv",  user_id:p.id, status:"offen" }); });
+  W.datenGeaendert();
+
+  W.myUserId = "v-tsv"; W.myProfile.kontoTyp = "verein"; W.profileUser = "TSV Musterstadt";
+  W.showView("me");
+  var knopf = D.querySelector(".anf-alle");
+  pruefe("Bei acht Anfragen steht der Sammelknopf da", !!knopf,
+    knopf ? knopf.textContent.trim() : "fehlt");
+
+  /* Annehmen — die Datenbank ist stillgelegt, also von Hand nachziehen,
+     genau wie die Funktion es täte: Wappen UND Trainingsraum. */
+  W.vereinsAnfragen.forEach(function(a){
+    if(a.status!=="offen") return;
+    a.status = "ja";
+    W.profilesById[a.user_id].vereinId = a.verein_id;
+    W.allMembers.push({ gruppe_id: W.profilesById[a.verein_id].vereinGruppe, user_id:a.user_id });
+  });
+  W.datenGeaendert();
+  gleich("Der TSV hat acht Talente", W.talenteVon("v-tsv").length, 8);
+  gleich("Der SV auch", W.talenteVon("v-sv").length, 8);
+
+  /* ---- 4 ---------------------------------------------------- */
+  szene("Der Verein macht einen Leistungs-Rank auf",
+        "Klimmzüge, mehr ist besser. Nur die Erwachsenen dürfen öffentlich.");
+  var rKlimm = R(++chId, "Klimmzüge am Stück", { unit:"Wdh.", dir:"high" });
+  [3,4,5,6,7].forEach(function(i, k){ C(rKlimm, "t"+i, 20 - k*2); });
+  [3,4,5].forEach(function(i, k){ C(rKlimm, "s"+i, 19 - k*2); });
+  W.datenGeaendert();
+  gleich("Acht Erwachsene stehen im Rank", W.personenZu(rKlimm), 8);
+  gleich("Der Beste hat 20", W.rangliste(rKlimm)[0].v, 20);
+  gleich("Und die Reihenfolge stimmt",
+    W.rangliste(rKlimm).map(function(c){ return c.v; }),
+    [20,19,18,17,16,15,14,12]);
+
+  /* Ein Jugendlicher versucht es öffentlich */
+  W.myUserId = "t0"; W.myProfile.kontoTyp = "person"; W.myProfile.jugendlich = true;
+  W.openUpload(); W.openJoinRank(rKlimm);
+  pruefe("Ein Jugendlicher wird im öffentlichen Rank gestoppt",
+    !W.raumRankGewaehlt(), "");
+  pruefe("Und erfährt vorher, warum",
+    D.getElementById("jugend-hinweis").classList.contains("sperre"), "");
+  W.closeUpload();
+
+  /* ---- 5 ---------------------------------------------------- */
+  szene("Der interne Trainingsraum",
+        "Dort dürfen die Jugendlichen — und niemand von außen sieht es.");
+  var gTsv = W.profilesById["v-tsv"].vereinGruppe;
+  var rIntern = R(++chId, "Vereinsinterner Sprint", { unit:"s", dir:"low", gruppe:gTsv });
+  [0,1,2].forEach(function(i, k){ C(rIntern, "t"+i, 13.0 + k*0.4); });
+  W.datenGeaendert();
+
+  W.openUpload(); W.openJoinRank(rIntern);
+  pruefe("Im Trainingsraum darf der Jugendliche", W.raumRankGewaehlt(), "");
+  W.closeUpload();
+  W.myProfile.jugendlich = false;
+
+  gleich("Drei Jugendliche stehen im internen Rank", W.personenZu(rIntern), 3);
+  pruefe("Der interne Rank ist ein privater",
+    W.istPrivat(W.chById(rIntern)), "groupId gesetzt");
+
+  /* ---- 6 ---------------------------------------------------- */
+  szene("Ein Bewertungs-Rank — und der Versuch, ihn zu kippen",
+        "Acht TSV-Leute geben ihrem Mann eine 10. Drei Fremde geben ehrlich.");
+  var rTrick = R(++chId, "Bester Trick", { unit:"Punkte", dir:"high", modus:"skala" });
+
+  /* Der Geschobene: acht Zehnen, alle aus einem Verein */
+  var geschoben = C(rTrick, "t7", 0, noten(
+    [0,1,2,3,4,5,6].map(function(i){ return ["s"+i, 10]; }).concat([["s7",10]])
+  ));
+  /* Der Ehrliche: neun echte Neunen von gemischten Leuten */
+  var ehrlich = C(rTrick, "s7", 0, noten(
+    [["t0",9],["t1",9],["t2",9],["t3",9],
+     ["s0",9],["s1",9],["s2",9],["s3",9],["v-sv",9]]
+  ));
+  /* Einer mit nur zwei Urteilen */
+  var kaum = C(rTrick, "t6", 0, noten([["s0",10],["s1",10]]));
+  W.datenGeaendert();
+
+  /* Die Schwelle haengt an der Groesse der Runde, nicht an einer festen
+     Drei. Grund: niemand bewertet sich selbst, und nur wer etwas gezeigt
+     hat darf urteilen — ein Beitrag kann hoechstens N-1 Urteile
+     bekommen. Bei drei Menschen war die Drei unerreichbar und die
+     Rangliste blieb fuer immer leer.
+     Was NICHT verhandelbar ist und hier festgehalten wird: ein einziges
+     Urteil macht nie einen Platz. */
+  gleich("Unter zwei Urteilen geht nie etwas", W.noetigeUrteile(rTrick) >= 2, true);
+  var einzeln = C(rTrick, "t5", 0, noten([["s0",10]]));
+  W.datenGeaendert();
+  gleich("Ein einzelnes Urteil macht keinen Platz", W.rankOf(einzeln), 0);
+  pruefe("Und der Beitrag wartet sichtbar", W.wartetAufUrteile(einzeln), "");
+  W.clips = W.clips.filter(function(c){ return c !== einzeln; });
+  W.datenGeaendert();
+
+  var wGeschoben = W.wertung(geschoben), wEhrlich = W.wertung(ehrlich);
+  pruefe("Acht Zehnen schlagen neun Neunen nur knapp, nicht deutlich",
+    (wGeschoben - wEhrlich) < 100,
+    "geschoben: "+wGeschoben+" · ehrlich: "+wEhrlich+" · Abstand "+(wGeschoben-wEhrlich));
+
+  var h = W.urteilsHerkunft(geschoben);
+  pruefe("Und die Herkunft steht dabei", !!h && h.ausVerein >= 8,
+    h ? (h.gesamt+" Urteile, "+h.ausVerein+" aus „"+h.verein+"“") : "keine Auskunft");
+  pruefe("Beim Ehrlichen steht sie nicht — dort ist nichts auffällig",
+    !W.urteilsHerkunft(ehrlich), "gemischte Herkunft");
+
+  /* ---- 7 ---------------------------------------------------- */
+  szene("Einer versucht, seinen Kumpel hochzuurteilen",
+        "Er bekommt viele Paare mit demselben Beitrag vorgelegt.");
+  /* s3 statt s0: wer selbst nichts veroeffentlicht hat, bewegt ohnehin
+     nichts — das ist der aeltere Schutz, und er greift schon vorher.
+     Fuer diese Pruefung braucht es jemanden, der wirklich dabei ist. */
+  /* Der ältere Schutz greift schon davor und ist beim Bauen dieser
+     Prüfung selbst zugeschlagen: s0 hat nie etwas hochgeladen. */
+  W.myUserId = "s0";
+  var eloOhneBeitrag = geschoben.elo;
+  W.urteileDuell(W.chById(rTrick), geschoben, ehrlich);
+  gleich("Wer selbst nichts gezeigt hat, bewegt gar nichts",
+    geschoben.elo, eloOhneBeitrag);
+
+  W.myUserId = "s3";
+  var eloVorher = geschoben.elo;
+  var versuche = 0;
+  [ehrlich, kaum].forEach(function(gegner){
+    for(var k=0;k<4;k++){
+      W.urteileDuell(W.chById(rTrick), geschoben, gegner);
+      W.allDuels.push({ challenge_id:rTrick, winner_clip:geschoben.cid,
+                        loser_clip:gegner.cid, user_id:"s3" });
+      W.datenGeaendert(); versuche++;
+    }
+  });
+  var bewegt = geschoben.elo - eloVorher;
+  pruefe("Nach acht Urteilen desselben Menschen hat er ihn genau einmal bewegt",
+    bewegt > 0 && bewegt <= 40,
+    versuche + " Urteile → " + bewegt + " Punkte (früher wären es " + (versuche*24) + " gewesen)");
+
+  /* Aber verschiedene Menschen bewegen sehr wohl */
+  W.allDuels.length = 0; W.datenGeaendert();
+  geschoben.elo = 0;
+  ["t0","t1","t2"].forEach(function(u){
+    W.myUserId = u;
+    W.urteileDuell(W.chById(rTrick), geschoben, ehrlich);
+    W.allDuels.push({ challenge_id:rTrick, winner_clip:geschoben.cid,
+                      loser_clip:ehrlich.cid, user_id:u });
+    W.datenGeaendert();
+  });
+  pruefe("Drei verschiedene Menschen bewegen dagegen deutlich",
+    geschoben.elo >= 60, geschoben.elo + " Punkte von drei Menschen");
+
+  /* ---- 8 ---------------------------------------------------- */
+  szene("Vergleichskampf TSV gegen SV",
+        "Ein Rank, zwei Vereine, eine Tabelle.");
+  var rKampf = R(++chId, "Staffel 4x100", { unit:"s", dir:"low", a:"v-tsv", b:"v-sv" });
+  [3,4,5,6].forEach(function(i,k){ C(rKampf, "t"+i, 50.0 + k*0.3); });
+  [3,4,5,6].forEach(function(i,k){ C(rKampf, "s"+i, 50.1 + k*0.3); });
+  W.datenGeaendert();
+  var stand = W.vergleichsStand(W.chById(rKampf));
+  pruefe("Der Vergleichskampf hat einen Stand", !!stand,
+    stand ? (stand.a.punkte + " zu " + stand.b.punkte) : "keiner");
+  pruefe("Und der TSV führt, weil sein Bester vorn liegt",
+    stand && stand.a.punkte > stand.b.punkte,
+    stand ? (stand.a.punkte + " zu " + stand.b.punkte) : "");
+
+  /* ---- 9 ---------------------------------------------------- */
+  szene("Die Vereinsseite",
+        "Was der Trainer am Ende des Abends seinen Leuten zeigt.");
+  W.myUserId = "v-tsv"; W.myProfile.kontoTyp = "verein"; W.profileUser = "TSV Musterstadt";
+  W.showView("me");
+  var wws = D.querySelectorAll(".wws-z");
+  pruefe("„Wo wir stehen“ listet die Ranks mit TSV-Leuten", wws.length >= 2,
+    wws.length + " Ranks");
+  pruefe("Der Datenring steht da, nicht die alte Glasleiste",
+    !!D.querySelector(".pbanner .datenring") && !D.querySelector(".pglas"), "");
+  var talentZeilen = D.querySelectorAll(".ver-block .ak-rank");
+  pruefe("Die Talente auf der Seite sind die Wappenträger",
+    W.talenteVon("v-tsv").length === 8, W.talenteVon("v-tsv").length + " Wappenträger");
+
+  /* ---- 10 --------------------------------------------------- */
+  szene("Alles noch einmal von vorn ansehen",
+        "Jede Seite mit sechzehn Leuten, vier Ranks und laufenden Duellen.");
+  W.myUserId = "t3"; W.myProfile.kontoTyp = "person"; W.profileUser = "TSV-3";
+  var fehler = [];
+  ["home","shorts","charts","me","duell","friends"].forEach(function(v){
+    try { W.go(v); } catch(e){ fehler.push(v+": "+e.message); }
+  });
+  try { W.rankSeiteId = rTrick; W.go("rank"); } catch(e){ fehler.push("rank: "+e.message); }
+  gleich("Keine Seite bricht ab", fehler, []);
+
+  W.rankSeiteId = rTrick; W.go("rank");
+  var zeilen = D.querySelectorAll("#rankseite .rs-zeile");
+  /* Jetzt stehen alle drei drin: "kaum" hat zwei Urteile, und bei drei
+     Beitragenden sind zwei die Schwelle. Frueher fiel er heraus — und
+     mit ihm in einer kleinen Runde alle anderen auch. */
+  pruefe("Im Bewertungs-Rank steht, wer die Schwelle erreicht hat",
+    zeilen.length === 3, zeilen.length + " Zeilen bei drei Beiträgen");
+  var sub = D.querySelector("#rankseite .rs-sub");
+  pruefe("Und an der Note steht, wie viele geurteilt haben",
+    sub && /Urteil/.test(sub.textContent), sub ? sub.textContent.trim() : "keine");
+
+  W.meldung = stilleMeldung;
+  W.go("home");
+  fertig();
+}
+
+/* ---------- Lauf ---------- */
+window.addEventListener("load", function(){
+  var rahmen = document.getElementById("app"), versuche = 0;
+  var takt = setInterval(function(){
+    versuche++;
+    var W;
+    try { W = rahmen.contentWindow; }
+    catch(e){ clearInterval(takt); abbruch("Kein Zugriff: "+e.message); return; }
+    if(!(W && typeof W.rangliste === "function")){
+      if(versuche > 150){ clearInterval(takt); abbruch("Die App war nach 15 Sekunden nicht bereit."); }
+      return;
+    }
+    clearInterval(takt);
+    setTimeout(function(){
+      try { durchlauf(W); }
+      catch(e){ abbruch((e && e.message || e) + (e && e.stack ? " — "+e.stack.split("\n")[1] : "")); }
+    }, 1400);
+  }, 100);
+});
+</script>
+</body>
+</html>

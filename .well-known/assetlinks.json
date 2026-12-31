@@ -1,0 +1,8 @@
+[{
+  "relation": ["delegate_permission/common.handle_all_urls"],
+  "target": {
+    "namespace": "android_app",
+    "package_name": "app.rankit.start",
+    "sha256_cert_fingerprints": ["6C:2E:21:47:B8:30:9E:01:61:E3:AC:83:2E:13:19:7B:1A:02:A8:C9:85:63:A9:0D:3C:2A:61:12:45:EB:1E:41"]
+  }
+}]

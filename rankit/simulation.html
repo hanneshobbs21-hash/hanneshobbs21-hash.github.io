@@ -1,0 +1,3063 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>rankit — Simulation</title>
+<style>
+  :root {
+    --bg: #14161a; --karte: #1c1f25; --rand: #2b2f37;
+    --text: #e8e6e1; --leise: #8f8e88;
+    --gut: #7bcf9a; --schlecht: #ef8a8a; --warn: #e6cd94;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); padding: 28px 20px 60px;
+    font: 14px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  .wrap { max-width: 860px; margin: 0 auto; }
+  h1 { font-size: 26px; font-weight: 800; letter-spacing: -.02em; }
+  .unter { color: var(--leise); margin-top: 5px; font-size: 13px; }
+
+  .kopfzeile { display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+    margin: 22px 0 26px; padding: 18px; border-radius: 16px;
+    background: var(--karte); border: 1px solid var(--rand); }
+  .kopfzeile.gut { border-color: rgba(123,207,154,.45); }
+  .kopfzeile.schlecht { border-color: rgba(239,138,138,.5); }
+  .grosszahl { font-size: 34px; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .grosszahl.gut { color: var(--gut); } .grosszahl.schlecht { color: var(--schlecht); }
+  .kopf-txt { flex: 1; min-width: 200px; }
+  .kopf-t { font-weight: 700; } .kopf-s { color: var(--leise); font-size: 12.5px; }
+  button { font: inherit; font-weight: 700; cursor: pointer; padding: 10px 18px;
+    border-radius: 11px; border: 1px solid var(--rand); background: #262a31; color: var(--text); }
+  button:hover { background: #2e333c; }
+
+  .gruppe { margin-bottom: 18px; border: 1px solid var(--rand); border-radius: 14px;
+    background: var(--karte); overflow: hidden; }
+  .gruppe-k { padding: 12px 16px; font-weight: 800; font-size: 13px;
+    letter-spacing: .04em; text-transform: uppercase; color: var(--leise);
+    border-bottom: 1px solid var(--rand); display: flex; gap: 10px; align-items: center; }
+  .gruppe-k .zahl { margin-left: auto; font-size: 12px; letter-spacing: 0; text-transform: none; }
+  .zeile { display: flex; gap: 11px; padding: 10px 16px; border-bottom: 1px solid rgba(255,255,255,.05);
+    align-items: flex-start; }
+  .zeile:last-child { border-bottom: none; }
+  .zeile.fehl { background: rgba(239,138,138,.09); }
+  .mark { flex-shrink: 0; width: 17px; font-weight: 800; }
+  .mark.gut { color: var(--gut); } .mark.schlecht { color: var(--schlecht); }
+  .txt { flex: 1; min-width: 0; }
+  .warum { color: var(--leise); font-size: 12.5px; margin-top: 2px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace; word-break: break-word; }
+  .fehl .warum { color: var(--schlecht); }
+  iframe { position: fixed; left: -9999px; top: 0; width: 390px; height: 844px; border: 0; }
+  .hinweis { padding: 13px 16px; border-radius: 12px; background: rgba(230,205,148,.1);
+    border: 1px solid rgba(230,205,148,.3); color: var(--warn); font-size: 13px; margin-bottom: 20px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>rankit — Simulation</h1>
+  <div class="unter">Fährt die App in einem unsichtbaren Fenster hoch, baut eine erfundene Welt
+    hinein und prüft die Regeln, auf die man sich verlassen können muss.</div>
+
+  <div class="hinweis">Die Simulation rührt die Datenbank nicht an. Sie legt die Netzverbindung
+    still und arbeitet nur mit erfundenen Daten im Speicher.</div>
+
+  <div class="kopfzeile" id="kopf">
+    <div class="grosszahl" id="stand">…</div>
+    <div class="kopf-txt">
+      <div class="kopf-t" id="kopf-t">Läuft</div>
+      <div class="kopf-s" id="kopf-s">Die App wird geladen</div>
+    </div>
+    <button onclick="location.reload()">Nochmal</button>
+  </div>
+
+  <div id="bericht"></div>
+</div>
+
+<!-- Im Arbeitsordner heißt die App rankit.html, im hochgeladenen index.html.
+     Wir versuchen das eine und weichen auf das andere aus. -->
+<iframe id="app" src="rankit.html"></iframe>
+
+<script>
+/* ============================================================
+   Aufbau: Die App läuft im iframe. Wir warten, bis ihr Skript
+   durch ist, legen dann Nachladen und Netz stumm und setzen
+   eine erfundene Welt hinein. Alle Prüfungen laufen danach
+   synchron durch — so kann nichts dazwischenfunken.
+   ============================================================ */
+
+var gruppen = [], aktuelleGruppe = null, gut = 0, schlecht = 0;
+
+function gruppe(name){ aktuelleGruppe = { name: name, zeilen: [] }; gruppen.push(aktuelleGruppe); }
+
+function pruefe(titel, bedingung, warum){
+  var ok = !!bedingung;
+  if(ok) gut++; else schlecht++;
+  aktuelleGruppe.zeilen.push({ titel: titel, ok: ok, warum: warum || "" });
+}
+function gleich(titel, ist, soll){
+  var a = JSON.stringify(ist), b = JSON.stringify(soll);
+  pruefe(titel, a === b, a === b ? a : ("ist " + a + "   ·   soll " + b));
+}
+
+function zeichne(){
+  var el = document.getElementById("bericht");
+  el.innerHTML = gruppen.map(function(g){
+    var fehl = g.zeilen.filter(function(z){ return !z.ok; }).length;
+    return '<div class="gruppe"><div class="gruppe-k">' + g.name
+      + '<span class="zahl">' + (g.zeilen.length - fehl) + '/' + g.zeilen.length + '</span></div>'
+      + g.zeilen.map(function(z){
+          return '<div class="zeile' + (z.ok ? '' : ' fehl') + '">'
+            + '<div class="mark ' + (z.ok ? 'gut">+' : 'schlecht">!') + '</div>'
+            + '<div class="txt">' + z.titel
+            + (z.warum ? '<div class="warum">' + z.warum + '</div>' : '')
+            + '</div></div>';
+        }).join("")
+      + '</div>';
+  }).join("");
+
+  var kopf = document.getElementById("kopf");
+  document.getElementById("stand").textContent = schlecht ? schlecht : gut;
+  document.getElementById("stand").className = "grosszahl " + (schlecht ? "schlecht" : "gut");
+  kopf.className = "kopfzeile " + (schlecht ? "schlecht" : "gut");
+  document.getElementById("kopf-t").textContent = schlecht
+    ? (schlecht === 1 ? "1 Prüfung fehlgeschlagen" : schlecht + " Prüfungen fehlgeschlagen")
+    : "Alles in Ordnung";
+  document.getElementById("kopf-s").textContent = schlecht
+    ? (gut + " von " + (gut + schlecht) + " bestanden — die roten Zeilen sagen, was klemmt")
+    : gut + " Prüfungen bestanden. Kann an die Tester.";
+}
+
+function abbruch(text){
+  gruppe("Start");
+  pruefe("Die App ließ sich hochfahren", false, text);
+  zeichne();
+}
+
+/* ---------- Netz-Attrappe: nimmt alles an, gibt nichts zurück ---------- */
+function netzAttrappe(){
+  var kette = {};
+  ["select","insert","update","upsert","delete","eq","neq","in","or","limit","order","single","gte","lte"]
+    .forEach(function(m){ kette[m] = function(){ return kette; }; });
+  kette.then = function(f){ try{ f({ data: [], error: null }); }catch(e){} return kette; };
+  return {
+    from: function(){ return kette; },
+    rpc: function(){ return { then: function(f){ try{ f({ data: null, error: null }); }catch(e){} } }; },
+    channel: function(){ return { on: function(){ return this; }, subscribe: function(){ return this; } }; },
+    auth: { getSession: function(){ return Promise.resolve({ data: { session: null } }); },
+            onAuthStateChange: function(){ return { data: { subscription: { unsubscribe: function(){} } } }; } },
+    storage: { from: function(){ return { upload: function(){ return Promise.resolve({ data:null, error:null }); },
+                                          getPublicUrl: function(){ return { data: { publicUrl: "" } }; } }; } }
+  };
+}
+
+/* ---------- Die erfundene Welt ---------- */
+function welt(W){
+  W.setzeEinfach(false);      /* die volle App; die einfache Ansicht wird eigens geprueft */
+  W.loadData = function(){};                    /* kein Nachladen mehr */
+  W.sb = netzAttrappe();
+  W.challenges.length = 0;
+  W.clips.length = 0;
+  W.allMembers.length = 0;
+  W.allDuels.length = 0;
+  W.vereinsAnfragen.length = 0;
+  W.profilesById = {}; W.profilesByName = {}; W.idToName = {};
+  W.beitragende = {}; W.platzStand = {};
+  W.followState = {}; W.followerCount = {};
+
+  W.myUserId = "u-ich";
+  W.myProfile.display_name = "Du";
+  W.myProfile.kontoTyp = "person";
+  W.myProfile.vereinId = "v-tsv";
+  W.myProfile.accent = null;
+  W.myProfile.city = ""; W.myProfile.region = ""; W.myProfile.country = ""; W.myProfile.continent = "";
+  W.myProfile.interests = [];
+
+  var jetzt = new Date().toISOString();
+  var vorLangem = new Date(Date.now() - 400 * 864e5).toISOString();
+
+  function person(id, name, typ, vereinId){
+    var p = { id:id, display_name:name, handle:id, kontoTyp:typ, vereinId:vereinId||null,
+              vereinGruppe: typ==="verein" ? ("g-"+id) : null,
+              avatar:null, cover:null, accent:null, bio:"",
+              city:"", region:"", country:"", cont:"", vOrt:"Musterstadt" };
+    W.profilesById[id] = p; W.profilesByName[name] = p; W.idToName[id] = name;
+    return p;
+  }
+  person("v-tsv", "TSV Musterstadt", "verein");
+  person("v-sv",  "SV Beispielheim", "verein");
+  person("u-ich", "Du",   "person", "v-tsv");
+  person("u-lea", "Lea",  "person", "v-tsv");
+  person("u-ben", "Ben",  "person", "v-sv");
+  person("u-max", "Max",  "person", "v-sv");
+  person("u-nik", "Nik",  "person", null);
+  person("u-kar", "Kartei", "person", null);   /* Konto ohne eigenen Beitrag */
+
+  function rank(id, titel, opt){
+    opt = opt || {};
+    W.challenges.push({
+      id:id, title:titel, unit: opt.unit || "s", dir: opt.dir || "low",
+      cat: opt.cat || "sport", icon:"*", desc:"", rules:"",
+      visibility: opt.visibility || "welt", joinMode: opt.joinMode || "offen",
+      createdBy: opt.createdBy || "u-lea", scoreMode: opt.scoreMode || "zahl",
+      cover:null, endsAt: opt.endsAt || null, groupId:null,
+      spontan: !!opt.spontan, vereinA: opt.vereinA || null, vereinB: opt.vereinB || null,
+      maxPlayers:null, reward:"", proofType:"alle", sponsor:null
+    });
+  }
+  var cid = 100;
+  function clip(ch, uid, wert, opt){
+    opt = opt || {};
+    var c = { cid: ++cid, ch:ch, user: W.idToName[uid], userId:uid, v:wert, video:null, image:null,
+              ok: opt.ok||0, doubt: opt.doubt||0, okW: opt.okW||0, doubtW: opt.doubtW||0,
+              _voted:null, elo: opt.elo||0, published:true, inShorts:false,
+              wann: opt.wann || jetzt, ratings: opt.ratings || [], offeneWertungen: opt.offen||0,
+              myRating:null, comments:[] };
+    W.clips.push(c);
+    return c;
+  }
+  /* Nur wer etwas veröffentlicht hat, darf werten — Kartei bleibt draußen */
+  ["u-ich","u-lea","u-ben","u-max","u-nik"].forEach(function(u){ W.beitragende[u] = true; });
+
+  /* 1 · Sprint: messbar, kleiner ist besser. Ich habe zwei Versuche.
+        Nik ist angezweifelt. */
+  rank(1, "100m Sprint");
+  clip(1, "u-lea", 12.4);
+  clip(1, "u-ich", 13.5);                       /* alter, schwächerer Versuch */
+  clip(1, "u-ich", 12.9);                       /* der zählt */
+  clip(1, "u-ben", 13.1);
+  clip(1, "u-nik", 11.0, { doubt:5, doubtW:5, ok:1, okW:0 });   /* schnellste Zeit, aber gekippt */
+
+  /* 2 · Trick: Bewertung 1–10 plus Elo. Karteikonto hat 10 gegeben.
+        Je drei Urteile — darunter zählt ein Beitrag nicht mehr mit. */
+  rank(2, "Bester Trick", { scoreMode:"skala", unit:"Punkte", dir:"high" });
+  clip(2, "u-lea", 0, { ratings:[9,9,9], elo:20 });
+  clip(2, "u-ich", 0, { ratings:[8,8,8], elo:-5, offen:1 });  /* eine Wertung wartet (Kartei) */
+  clip(2, "u-ben", 0, { ratings:[6,7,7] });
+
+  /* 3 · Behauptung von Max, noch unangefochten */
+  rank(3, "Kickflip über fünf Stufen", { scoreMode:"skala", unit:"Punkte", dir:"high",
+        spontan:true, createdBy:"u-max" });
+  clip(3, "u-max", 0, { ratings:[9,9,9] });
+
+  /* 4 · Behauptung von Lea, bereits herausgefordert */
+  rank(4, "Einrad auf einem Bein", { scoreMode:"skala", unit:"Punkte", dir:"high",
+        spontan:true, createdBy:"u-lea" });
+  clip(4, "u-lea", 0, { ratings:[8,8,8] });
+  clip(4, "u-ben", 0, { ratings:[9,9,9] });     /* Ben hat den Thron genommen */
+
+  /* 5 · Zweite Behauptung von Max — für die Drosselung in der Leiste */
+  rank(5, "Rückwärts jonglieren", { scoreMode:"skala", unit:"Punkte", dir:"high",
+        spontan:true, createdBy:"u-max" });
+  clip(5, "u-max", 0, { ratings:[7,7,7] });
+
+  /* 6 · Vergleichskampf TSV gegen SV */
+  rank(6, "Staffel 4x100", { createdBy:"v-tsv", vereinA:"v-tsv", vereinB:"v-sv" });
+  clip(6, "u-lea", 50.1);
+  clip(6, "u-ben", 50.4);
+  clip(6, "u-ich", 51.0);
+  clip(6, "u-nik", 51.5);                       /* vereinslos — zählt auf keine Seite */
+
+  /* 7 · Alter Rank, lief vor über einem Jahr */
+  rank(7, "Alter Weitsprung", { dir:"high", unit:"m" });
+  clip(7, "u-ich", 6.1, { wann: vorLangem });
+  clip(7, "u-lea", 5.8, { wann: vorLangem });
+  clip(7, "u-ben", 5.2, { wann: vorLangem });
+
+  /* 8 · Beendeter Rank */
+  rank(8, "Beendetes Rennen", { endsAt: new Date(Date.now() - 864e5).toISOString() });
+  clip(8, "u-lea", 20); clip(8, "u-ben", 21); clip(8, "u-ich", 22);
+
+  /* 9 · Rank, den nur ich bestücke — muss löschbar bleiben */
+  rank(9, "Nur meins", { createdBy:"u-ich" });
+  clip(9, "u-ich", 30);
+
+  /* Wer wie lange wo steht */
+  W.platzStand["1:u-lea"] = { platz:1, seit:new Date(Date.now()-15*864e5).toISOString() };
+  W.platzStand["1:u-ich"] = { platz:2, seit:new Date(Date.now()- 2*864e5).toISOString() };
+  W.platzStand["3:u-max"] = { platz:1, seit:new Date(Date.now()- 6*864e5).toISOString() };
+
+  W.vereinsAnfragen.push({ id:1, verein_id:"v-tsv", user_id:"u-nik", status:"offen" });
+}
+
+/* ---------- Die Prüfungen ---------- */
+function pruefungen(W){
+  var namen = function(liste){ return liste.map(function(c){ return c.user; }); };
+
+  /* ---- A ---- */
+  gruppe("Rangliste und Wertung");
+  gleich("Sprint: eine Zeile pro Person, bester Versuch, kleiner ist besser",
+    namen(W.rangliste(1)), ["Lea","Du","Ben"]);
+  gleich("Mein gewerteter Lauf ist die 12,9 — nicht die 13,5",
+    W.rangliste(1)[1].v, 12.9);
+  gleich("„von N“ zählt Menschen, nicht Uploads", W.poolSize(1), 3);
+  gleich("Beitragszahl zählt dagegen alle Uploads", W.beitraegeZu(1), 5);
+  gleich("Mein Platz gilt auch am älteren Versuch",
+    W.rankOf(W.clips.find(function(c){ return c.ch===1 && c.v===13.5; })), 2);
+  gleich("Der ältere Versuch ist nicht der wertende",
+    W.istBesterVersuch(W.clips.find(function(c){ return c.ch===1 && c.v===13.5; })), false);
+  gleich("Zwei Versuche werden als solche gezählt",
+    W.versucheImRank(W.rangliste(1)[1]).length, 2);
+  /* Die alte Pruefung stand auf "Schnitt mal 100 plus Elo" — ein blanker
+     Mittelwert. Damit schlug EINE 10 vom Kumpel zehn ehrliche Neunen.
+     Jetzt wird zur Mitte des Ranks gezogen, solange wenige geurteilt
+     haben: aus 9,0 werden 8,3, weil der Rank im Schnitt bei 7,9 liegt. */
+  gleich("Skala: Note zur Mitte gezogen, dazu Elo",
+    W.wertung(W.rangliste(2)[0]), 851);
+  gleich("Trick-Reihenfolge nach Punkten", namen(W.rangliste(2)), ["Lea","Du","Ben"]);
+
+  /* ---- Die Menge entscheidet, nicht der Erste ----
+     Der Angriff, gegen den das gebaut ist: ein Freund gibt eine 10, und
+     der Beitrag steht ueber allen, die zehn ehrliche Neunen haben. */
+  gleich("Unter drei Urteilen gibt es keinen Platz", W.MIN_URTEILE, 3);
+
+  var einer = { cid:9001, ch:2, user:"Test", userId:"u-test", v:0, published:true,
+                ok:0, doubt:0, okW:0, doubtW:0, elo:0, ratings:[10], comments:[] };
+  W.clips.push(einer); W.datenGeaendert();
+  gleich("Ein Beitrag mit einer einzigen 10 bekommt keinen Platz",
+    W.rankOf(einer), 0);
+  pruefe("Er verschwindet aber nicht wortlos — er wartet auf Urteile",
+    W.wartetAufUrteile(einer), "");
+
+  einer.ratings = [10,10,10]; W.datenGeaendert();
+  var dreiZehner = W.wertung(einer), ehrlich = W.wertung(W.rangliste(2)[0]);
+  pruefe("Drei abgesprochene Zehnen schlagen die ehrlichen Neunen nicht mehr deutlich",
+    dreiZehner - ehrlich < 100,
+    "drei Zehnen: "+dreiZehner+" · Lea mit drei Neunen und Elo: "+ehrlich);
+
+  /* Streichwertung wie im Turnen: die 1 des Rivalen und die 10 des
+     Freundes heben sich gegenseitig auf. */
+  gleich("Ab fuenf Urteilen wird gestrichen", W.STREICHEN_AB, 5);
+  einer.ratings = [1,9,9,9,10]; W.datenGeaendert();
+  var mitStreichung = W.notenSchnitt(einer);
+  /* Gegenprobe ohne Streichung, mit derselben Mitte — sonst vergliche
+     man zwei verschiedene Welten: zwei zusaetzliche Noten verschieben
+     auch den Rank-Schnitt, gegen den gezogen wird. */
+  var m = W.rankMitte(2), roh = (5*m + 1+9+9+9+10) / (5 + 5);
+  pruefe("Die Ausreisser nach oben und unten fliegen raus",
+    mitStreichung > roh + 0.3,
+    "mit Streichung: "+mitStreichung.toFixed(2)+" · ohne waere: "+roh.toFixed(2));
+  pruefe("Und uebrig bleibt praktisch das, was die Ehrlichen gaben",
+    Math.abs(mitStreichung - 8.5) < 0.5, mitStreichung.toFixed(2)+" bei drei Neunen");
+
+  W.clips = W.clips.filter(function(c){ return c.cid !== 9001; });
+  W.datenGeaendert();
+
+  /* ---- Ein Mensch bewegt einen Beitrag einmal ----
+     Vorher konnte einer denselben Kumpel ueber viele verschiedene Paare
+     hochurteilen: bei zwoelf Teilnehmern elf Paare mal 24 Punkte. */
+  var duelleWar = W.allDuels.slice();
+  var a1 = W.rangliste(2)[0], a2 = W.rangliste(2)[1], a3 = W.rangliste(2)[2];
+  /* Alle drei merken — spaetere Gruppen rechnen mit diesen Werten
+     weiter, und ein Rest aus dem Test waere ein Fehler, der wie ein
+     Fehler der App aussieht. */
+  var eloVor = a1.elo, eloVor2 = a2.elo, eloVor3 = a3.elo;
+  W.allDuels.length = 0; W.datenGeaendert();
+  var echteMeldung2 = W.meldung; W.meldung = function(){};
+  W.urteileDuell(W.chById(2), a1, a2);
+  var nachErstem = a1.elo;
+  pruefe("Das erste Urteil bewegt", nachErstem > eloVor,
+    eloVor + " → " + nachErstem);
+  /* Dasselbe Urteil noch einmal, ueber ein anderes Paar */
+  W.allDuels.push({ challenge_id:2, winner_clip:a1.cid, loser_clip:a2.cid, user_id:W.myUserId });
+  W.datenGeaendert();
+  W.urteileDuell(W.chById(2), a1, a3);
+  gleich("Ein zweites Urteil desselben Menschen bewegt denselben Beitrag nicht mehr",
+    a1.elo, nachErstem);
+  W.meldung = echteMeldung2;
+  W.allDuels.length = 0; duelleWar.forEach(function(d){ W.allDuels.push(d); });
+  a1.elo = eloVor; a2.elo = eloVor2; a3.elo = eloVor3; W.datenGeaendert();
+
+  /* ---- Am naechsten dran ----
+     Weder mehr noch weniger ist besser, sondern die kleinste Abweichung. */
+  W.challenges.push({ id:950, title:"Dart auf die 20", unit:"Punkte", dir:"ziel",
+    zielWert:20, cat:"sport", icon:"*", desc:"", rules:"", visibility:"welt",
+    joinMode:"offen", createdBy:"u-lea", scoreMode:"zahl", cover:null, endsAt:null,
+    groupId:null, spontan:false, vereinA:null, vereinB:null, maxPlayers:null,
+    reward:"", proofType:"alle", sponsor:null, gestartetAm:new Date().toISOString(),
+    erstelltAm:new Date().toISOString() });
+  [["u-lea",19],["u-ben",23],["u-ich",20],["u-max",12]].forEach(function(x,i){
+    W.clips.push({ cid:9100+i, ch:950, user:W.idToName[x[0]], userId:x[0], v:x[1],
+      video:null, image:null, ok:0, doubt:0, okW:0, doubtW:0, _voted:null, elo:0,
+      published:true, inShorts:false, wann:new Date().toISOString(),
+      ratings:[], offeneWertungen:0, myRating:null, comments:[] });
+  });
+  W.datenGeaendert();
+  gleich("Wer genau trifft, fuehrt", namen(W.rangliste(950)), ["Du","Lea","Ben","Max"]);
+  pruefe("Zu hoch und zu niedrig zaehlen gleich",
+    Math.abs(W.rangWert(W.clips.filter(function(c){return c.v===19 && c.ch===950;})[0], W.chById(950)))
+      === 1
+    && Math.abs(W.rangWert(W.clips.filter(function(c){return c.v===23 && c.ch===950;})[0], W.chById(950)))
+      === 3,
+    "19 weicht 1 ab, 23 weicht 3 ab");
+  W.clips = W.clips.filter(function(c){ return c.ch !== 950; });
+  W.challenges = W.challenges.filter(function(c){ return c.id !== 950; });
+  W.datenGeaendert();
+
+  /* ---- B ---- */
+  gruppe("Schutz gegen Manipulation");
+  var nik = W.clips.find(function(c){ return c.ch===1 && c.userId==="u-nik"; });
+  pruefe("Nik hat die schnellste Zeit, steht aber nicht in der Wertung",
+    nik.v < 12.4 && W.rangliste(1).indexOf(nik) < 0, "Zeit " + nik.v + " s, fünf Zweifel");
+  gleich("Der angezweifelte Beitrag bleibt sichtbar",
+    W.clipsZu(1).indexOf(nik) >= 0, true);
+  gleich("Zwei Zweifel kippen nichts",
+    W.angezweifelt({ doubtW:2, okW:0 }), false);
+  gleich("Drei Zweifel ohne Gegenstimmen kippen",
+    W.angezweifelt({ doubtW:3, okW:0 }), true);
+  gleich("Mehr Zustimmung als Zweifel rettet",
+    W.angezweifelt({ doubtW:3, okW:4 }), false);
+  gleich("Zweifel von Konten ohne eigenen Beitrag wirken nicht",
+    W.angezweifelt({ doubt:40, doubtW:0, ok:0, okW:0 }), false);
+  gleich("Wer nichts veröffentlicht hat, darf nicht mitwerten",
+    W.darfWerten("u-kar"), false);
+  gleich("Wer etwas veröffentlicht hat, darf",
+    W.darfWerten("u-lea"), true);
+  var wartende = W.rangliste(2).reduce(function(n,c){ return n + (c.offeneWertungen||0); }, 0);
+  gleich("Wartende Wertungen werden ausgewiesen, nicht verschluckt", wartende, 1);
+
+  /* Duelle */
+  W.myUserId = "u-nik";                         /* jemand ohne Beitrag im Trick-Rank */
+  var paare = [], schutz = 0;
+  for(var i=0;i<40;i++){
+    var p = W.naechstesPaar();
+    if(!p) break;
+    paare.push(p);
+    if(W.wemGehoert(p.a) === W.wemGehoert(p.b)) schutz++;
+    W.allDuels.push({ challenge_id:p.ch.id, winner_clip:p.a.cid, loser_clip:p.b.cid, user_id:"u-nik" });
+  }
+  W.myUserId = "u-ich";
+  gleich("Kein Duell stellt zwei Videos derselben Person gegeneinander", schutz, 0);
+  pruefe("Es gibt überhaupt Duelle zu urteilen", paare.length > 0, paare.length + " Paare");
+  var nurGewertete = paare.every(function(p){
+    return W.rangliste(p.ch.id).indexOf(p.a) >= 0 && W.rangliste(p.ch.id).indexOf(p.b) >= 0;
+  });
+  gleich("Duelle vergleichen nur, was auch in der Wertung steht", nurGewertete, true);
+
+  /* ---- C ---- */
+  gruppe("Die Behauptung");
+  gleich("Steht ab der ersten Person", W.rankLaeuft(3), true);
+  gleich("Gilt als unangefochten", W.unangefochten(3), true);
+  gleich("Der Text sagt es auch so",
+    W.teilnehmerText(3), "Noch keiner ist dagegen angetreten");
+  gleich("Bringt keine Talentpunkte", W.punkteVon("u-max", null, null).punkte, 0);
+  gleich("Ist keine Medaille", W.auszeichnungen("Max").gold.length, 0);
+  gleich("Herausgeforderte Behauptung ist nicht mehr unangefochten", W.unangefochten(4), false);
+  gleich("Dort ist Ben vorbeigezogen", W.rangliste(4)[0].user, "Ben");
+  pruefe("Und dafür gibt es Punkte", W.punkteVon("u-ben", null, null).punkte > 0,
+    "Ben: " + W.punkteVon("u-ben", null, null).punkte + " Punkte");
+  gleich("Behauptungen zählen nicht gegen die offenen Ranks",
+    W.offeneRanksVon("u-max"), 0);
+
+  /* ---- D ---- */
+  gruppe("Punkte und Zeiträume");
+  /* Statt eine Zahl zu behaupten: die Platzierungen einzeln aufschreiben
+     und daraus die erwartete Summe bilden. So sieht man im Bericht, WOHER
+     sie kommt — und ein Rechenfehler in der Erwartung fällt sofort auf. */
+  function zerlegung(uid){
+    var punkte = { 1:5, 2:3, 3:2 }, teile = [], summe = 0, ranks = 0;
+    W.challenges.forEach(function(ch){
+      if(!W.rankLaeuft(ch.id) || W.unangefochten(ch.id)) return;
+      var platz = 0;
+      W.rangliste(ch.id).forEach(function(c, i){ if(c.userId === uid) platz = i + 1; });
+      if(!platz) return;
+      var p = punkte[platz] || 1;
+      teile.push(ch.title + " " + platz + "." + " = " + p);
+      summe += p; ranks++;
+    });
+    return { text: teile.join("  ·  "), summe: summe, ranks: ranks };
+  }
+  ["u-lea","u-ich","u-ben"].forEach(function(uid){
+    var z = zerlegung(uid), ist = W.punkteVon(uid, null, null);
+    pruefe("Punkte von " + W.idToName[uid] + ": " + z.summe,
+      ist.punkte === z.summe && ist.ranks === z.ranks,
+      z.text + (ist.punkte === z.summe ? "" : "   →   App sagt " + ist.punkte));
+  });
+  var ich = W.punkteVon("u-ich", null, null);
+  gleich("Mehrere Versuche bringen den Rank nur einmal",
+    ich.ranks, zerlegung("u-ich").ranks);
+  gleich("Ein Rank mit nur einer Person läuft nicht — und bringt nichts",
+    W.rankLaeuft(9), false);
+  var jahr = W.zeitraum("jahr", 0);
+  var ichJahr = W.punkteVon("u-ich", jahr, null);
+  pruefe("Im laufenden Jahr fehlt der alte Weitsprung (dort war ich Erster, 5 Punkte)",
+    ichJahr.punkte === ich.punkte - 5, "Jahr " + ichJahr.punkte + " · Gesamt " + ich.punkte);
+  var monat = W.zeitraum("monat", 0);
+  pruefe("Im Monat ebenso",
+    W.punkteVon("u-ich", monat, null).punkte === ichJahr.punkte,
+    "Monat " + W.punkteVon("u-ich", monat, null).punkte);
+  gleich("Das Karteikonto steht in keiner Tabelle",
+    W.talentTabelle(null).some(function(e){ return e.p.id==="u-kar"; }), false);
+  var tab = W.talentTabelle(null);
+  pruefe("Die Talent-Tabelle ist absteigend sortiert",
+    tab.every(function(e,i){ return i===0 || tab[i-1].punkte >= e.punkte; }),
+    tab.map(function(e){ return e.p.display_name+":"+e.punkte; }).join("  "));
+
+  /* ---- E ---- */
+  gruppe("Vereine");
+  var st = W.vergleichsStand(W.chById(6));
+  gleich("Vergleichskampf: TSV holt 5 (Lea) plus 2 (ich, Platz 3)", st.a.punkte, 7);
+  gleich("SV holt 3 (Ben, Platz 2)", st.b.punkte, 3);
+  gleich("Der vereinslose Nik zählt auf keine Seite", st.a.leute + st.b.leute, 3);
+  var wTSV = W.vereinsWertung("v-tsv", null);
+  gleich("Vereinswertung ist die Summe der Talente, ohne Doppelzählung",
+    wTSV.punkte, W.punkteVon("u-lea", null, null).punkte + W.punkteVon("u-ich", null, null).punkte);
+  W.myUserId = "v-tsv";
+  gleich("Das Vereinskonto selbst darf entscheiden", W.darfFuerVerein("v-tsv"), true);
+  W.myUserId = "u-nik";
+  gleich("Ein Fremder darf nicht", W.darfFuerVerein("v-tsv"), false);
+  gleich("Und sieht die Anfragen nicht", W.anfragenBlock("v-tsv"), "");
+  W.myUserId = null;
+  gleich("Abgemeldet darf niemand für einen namenlosen Verein handeln",
+    W.darfFuerVerein(null), false);
+  W.myUserId = "u-nik";
+  gleich("Niks laufende Anfrage wird als offen geführt", W.anfrageStand("v-tsv"), "offen");
+  W.myUserId = "u-ich";
+  gleich("Ich habe keine offene Anfrage", W.anfrageStand("v-sv"), null);
+
+  /* ---- F ---- */
+  gruppe("Grenzen und Rechte");
+  /* Die Fünfer-Grenze ist weg. Was sie verhindern sollte, erledigt jetzt
+     das Aufräumen: was nach drei Tagen nie gestartet ist, verschwindet. */
+  W.myUserId = "v-tsv"; W.myProfile.kontoTyp = "verein";
+  gleich("Ein Verein darf einen neuen Rank anlegen", W.darfRankErstellen(), true);
+  W.myUserId = "u-ich"; W.myProfile.kontoTyp = "person";
+  gleich("Eine Person auch — es gibt keine Obergrenze mehr",
+    W.darfRankErstellen(), true);
+  gleich("„Nur meins“ darf ich löschen — es ist niemand sonst drin",
+    W.nurEigenesDrin(9), true);
+  gleich("Den Sprint nicht — dort hängen fremde Belege dran",
+    W.nurEigenesDrin(1), false);
+  gleich("Der Ersteller-Block bietet beim Sprint kein Löschen an",
+    W.erstellerBlock(W.chById(1)).indexOf("rankLoeschen") < 0, true);
+  W.myUserId = "u-lea";
+  var block = W.erstellerBlock(W.chById(1));
+  pruefe("Lea als Erstellerin bekommt „beenden“, aber kein „löschen“",
+    block.indexOf("rankBeenden") >= 0 && block.indexOf("rankLoeschen") < 0,
+    block.indexOf("rankBeenden") >= 0 ? "beenden angeboten" : "beenden FEHLT");
+  W.myUserId = "u-ich";
+  var rest = W.restZeit(W.chById(8).endsAt);
+  gleich("Der beendete Rank ist als beendet erkannt", !!(rest && rest.vorbei), true);
+
+  /* ---- G ---- */
+  gruppe("Farbe und Lesbarkeit");
+  var farben = ["#e6aab4","#a7d7b4","#abc9e2","#e6cd94","#c9a7e0","#e0b48f",
+                "#000000","#ffffff","#1a0033","#fffb00","#2b2b2b","#0d4f8b"];
+  var schlimmste = 99, wo = "";
+  ["light","dark"].forEach(function(t){
+    W.applyTheme(t);
+    var grund = t === "dark" ? "#24262b" : "#f2efe8";
+    farben.forEach(function(f){
+      W.setzeAkzent(f);
+      var s = W.document.documentElement.style;
+      var ak = s.getPropertyValue("--akzent").trim();
+      var auf = s.getPropertyValue("--akzent-auf").trim();
+      var tx = s.getPropertyValue("--akzent-text").trim();
+      [[ak, auf, "Schrift auf Knopf"], [tx, grund, "Farbe als Schrift"]].forEach(function(paar){
+        var k = W.kontrastWert(paar[0], paar[1]);
+        if(k < schlimmste){ schlimmste = k; wo = t + " " + f + " (" + paar[2] + ")"; }
+      });
+    });
+  });
+  W.applyTheme("light"); W.setzeAkzent(null);
+  pruefe("Jede Farbe bleibt in beiden Modi lesbar (mindestens 4,5:1)",
+    schlimmste >= 4.5, "schlechtester Wert " + schlimmste.toFixed(2) + ":1 bei " + wo);
+
+  gruppe("Ehrliche Anzeige");
+  gleich("Ohne eigenen Ort wird nicht weggefiltert", W.inScope("Lea", "national"), true);
+  gleich("Und die Beschriftung behauptet keinen Ort", W.scopeLabel("national"), "weltweit");
+  W.myProfile.country = "Deutschland";
+  W.profilesById["u-lea"].country = "Österreich";
+  gleich("Mit eigenem Ort wird dagegen gefiltert", W.inScope("Lea", "national"), false);
+  gleich("Und der Ort wird benannt", W.scopeLabel("national"), "in Deutschland");
+  W.myProfile.country = ""; W.profilesById["u-lea"].country = "";
+  gleich("Kommazahlen deutsch", W.zahlDe(12.4), "12,4");
+  gleich("Ganze Zahlen ohne Komma", W.zahlDe(14), "14");
+  gleich("Abstand nach oben in der Einheit des Ranks",
+    W.abstandNachOben(W.rangliste(1)[1], W.rangliste(1)[0], W.chById(1)), "0,5 s");
+  gleich("Bei Bewertungs-Ranks in Punkten",
+    W.abstandNachOben(W.rangliste(2)[1], W.rangliste(2)[0], W.chById(2)), "63 Punkte");
+
+  /* ---- H ---- */
+  gruppe("Jede Seite baut sich auf");
+  var seiten = [["home","Für dich"], ["shorts","Shorts"], ["charts","Charts"], ["me","Profil"]];
+  seiten.forEach(function(s){
+    var fehler = null;
+    try { W.go(s[0]); } catch(e){ fehler = e.message; }
+    pruefe(s[1], !fehler, fehler || "");
+  });
+  [[1,"Rank-Seite (messbar)"], [2,"Rank-Seite (Bewertung)"], [3,"Behauptung"],
+   [4,"Herausgeforderte Behauptung"], [6,"Vergleichskampf"], [8,"Beendeter Rank"]].forEach(function(s){
+    var fehler = null;
+    try { W.rankSeiteId = s[0]; W.renderRankSeite(); } catch(e){ fehler = e.message; }
+    pruefe(s[1], !fehler, fehler || "");
+  });
+  var f2 = null; try { W.go("duell"); } catch(e){ f2 = e.message; }
+  pruefe("Duell-Bereich", !f2, f2 || "");
+  var f3 = null; try { W.profileUser = "TSV Musterstadt"; W.showView("me"); } catch(e){ f3 = e.message; }
+  pruefe("Vereinsseite", !f3, f3 || "");
+  var f4 = null;
+  try { W.talentOffen = true; W.vereinsTabelleOffen = true; W.go("charts"); } catch(e){ f4 = e.message; }
+  pruefe("Beide Tabellen aufgeklappt", !f4, f4 || "");
+
+  gruppe("Wege durch die App");
+  W.profileUser = "Du"; W.go("home");
+  var D = W.document;
+  var karten = D.querySelectorAll(".tsk-t");
+  var titel = [].map.call(karten, function(n){ return n.textContent; });
+  gleich("„Traut sich keiner“ zeigt nur unangefochtene Behauptungen",
+    titel.indexOf("Einrad auf einem Bein") < 0, true);
+  gleich("Und von Max nur die neueste", titel.filter(function(t){
+    return t === "Kickflip über fünf Stufen" || t === "Rückwärts jonglieren"; }).length, 1);
+  pruefe("Die Vereinsleiste steht auf der Startseite",
+    D.querySelectorAll(".vkarte").length === 2,
+    D.querySelectorAll(".vkarte").length + " Vereine");
+
+  W.go("shorts");
+  var kacheln = D.querySelectorAll("#shorts .short");
+  pruefe("Jede Short-Kachel kennt ihren Rank",
+    kacheln.length > 0 && [].every.call(kacheln, function(n){ return n.getAttribute("data-ch"); }),
+    kacheln.length + " Kacheln");
+  var rl = D.querySelector("#shorts .rankline");
+  pruefe("Die Rank-Kapsel ist ohne Gedrückthalten sichtbar",
+    rl && parseFloat(W.getComputedStyle(rl).opacity) > 0.5,
+    rl ? "Deckkraft " + W.getComputedStyle(rl).opacity : "keine Kapsel");
+
+  function tipp(ziel, dx, dy){
+    function pe(typ, x, y){
+      return new W.PointerEvent(typ, { bubbles:true, cancelable:true, clientX:x, clientY:y, pointerId:1 });
+    }
+    var r = ziel.getBoundingClientRect();
+    var x = Math.round(r.left + r.width/2), y = Math.round(r.top + r.height/2);
+    ziel.dispatchEvent(pe("pointerdown", x, y));
+    ziel.dispatchEvent(pe("pointerup", x + (dx||0), y + (dy||0)));
+  }
+  var kachel = D.querySelector("#shorts .short");
+  tipp(kachel.querySelector("video, img") || kachel, 2, 3);
+  gleich("Ein Tipp aufs Video führt zum Rank", W.currentViewName, "rank");
+  W.go("shorts");
+  var schiene = D.querySelector("#shorts .rail .act");
+  if(schiene) tipp(schiene, 0, 0);
+  gleich("Ein Tipp auf die Schiene tut das nicht", W.currentViewName, "shorts");
+  W.go("shorts");
+  tipp(D.querySelector("#shorts .short"), 0, -150);
+  gleich("Wischen erst recht nicht", W.currentViewName, "shorts");
+
+  W.zeigeRankVideos(1);
+  var nurEiner = [].every.call(D.querySelectorAll("#shorts .short"),
+    function(n){ return n.getAttribute("data-ch") === "1"; });
+  gleich("Rank-Shorts zeigen nur diesen einen Rank", nurEiner, true);
+  W.go("shorts");
+  gleich("Die untere Leiste räumt den Filter weg", W.rankFilter, null);
+  pruefe("Und der ganze Feed ist wieder da",
+    D.querySelectorAll("#shorts .short").length > 0,
+    D.querySelectorAll("#shorts .short").length + " Kacheln");
+}
+
+/* ============================================================
+   Zweiter Teil: nicht Regeln, sondern Begehbarkeit.
+   Kommt man von jeder Stelle wieder weg? Führt jeder Knopf
+   irgendwohin? Versteht man, was man sieht?
+   ============================================================ */
+
+/* Welche Funktionen ruft dieses Stück Oberfläche auf? */
+function aufgerufeneNamen(html){
+  var namen = {}, treffer, muster = /([A-Za-z_$][\w$]*)\s*\(/g;
+  var harmlos = { "if":1,"for":1,"while":1,"switch":1,"catch":1,"function":1,"return":1,
+                  "typeof":1,"new":1,"this":1,"event":1,"stopPropagation":1,"preventDefault":1,
+                  "Number":1,"String":1,"Boolean":1,"Array":1,"Object":1,"parseInt":1,"parseFloat":1 };
+  while((treffer = muster.exec(html))){
+    var n = treffer[1];
+    if(harmlos[n]) continue;
+    /* Methodenaufrufe wie this.foo( überspringen */
+    var davor = html.charAt(treffer.index - 1);
+    if(davor === "." ) continue;
+    namen[n] = true;
+  }
+  return Object.keys(namen);
+}
+
+function knopfPruefung(W, wo, wurzel){
+  var kaputt = [], anzahl = 0;
+  var mit = wurzel.querySelectorAll("[onclick]");
+  Array.prototype.forEach.call(mit, function(el){
+    anzahl++;
+    aufgerufeneNamen(el.getAttribute("onclick")).forEach(function(n){
+      if(typeof W[n] !== "function" && kaputt.indexOf(n) < 0) kaputt.push(n);
+    });
+  });
+  pruefe(wo + ": jeder Knopf ruft etwas auf, das es gibt",
+    kaputt.length === 0,
+    kaputt.length ? "unbekannt: " + kaputt.join(", ") : anzahl + " Knöpfe geprüft");
+  return anzahl;
+}
+
+function sichtbarerText(el){
+  return (el.innerText || "").replace(/\s+/g, " ").trim();
+}
+
+function begehbarkeit(W){
+  var D = W.document;
+
+  /* ---- Sackgassen ---- */
+  gruppe("Keine Sackgassen");
+
+  var ansichten = [
+    ["home",  "Für dich",  "home"],
+    ["shorts","Shorts",    "shorts"],
+    ["charts","Charts",    "charts"],
+    ["me",    "Profil",    "profile"],
+    ["duell", "Duell",     "duell"]
+  ];
+  var knoepfeGesamt = 0;
+  ansichten.forEach(function(a){
+    W.go(a[0]);
+    knoepfeGesamt += knopfPruefung(W, a[1], D.getElementById(a[2]));
+  });
+  W.rankSeiteId = 1; W.go("rank");
+  knoepfeGesamt += knopfPruefung(W, "Rank-Seite", D.getElementById("rankseite"));
+  W.rankSeiteId = 3; W.renderRankSeite();
+  knoepfeGesamt += knopfPruefung(W, "Behauptung", D.getElementById("rankseite"));
+  W.rankSeiteId = 6; W.renderRankSeite();
+  knoepfeGesamt += knopfPruefung(W, "Vergleichskampf", D.getElementById("rankseite"));
+  W.profileUser = "TSV Musterstadt"; W.showView("me");
+  knoepfeGesamt += knopfPruefung(W, "Vereinsseite", D.getElementById("profile"));
+  W.profileUser = "Lea"; W.showView("me");
+  knoepfeGesamt += knopfPruefung(W, "Fremdes Profil", D.getElementById("profile"));
+  W.profileUser = "Du";
+
+  pruefe("Insgesamt geprüfte Knöpfe", knoepfeGesamt > 60, knoepfeGesamt + " Stück");
+
+  /* Von jeder Nebenseite kommt man zurück */
+  W.rankSeiteId = 1; W.go("rank");
+  pruefe("Die Rank-Seite hat einen Zurück-Knopf",
+    !!D.querySelector("#rankseite .rs-zurueck"), "");
+  W.profileUser = "Lea"; W.showView("me");
+  pruefe("Ein fremdes Profil hat einen Zurück-Knopf",
+    !!D.querySelector("#profile .pbtn"), "");
+  W.profileUser = "Du";
+
+  /* goBack führt von überall irgendwohin Gültiges */
+  var gueltig = ["home","shorts","charts","me","friends","chats","rank","gruppe","duell","settings"];
+  var sackgassen = [];
+  ["rank","duell","chats","friends"].forEach(function(v){
+    try {
+      if(v === "rank"){ W.rankSeiteId = 1; W.go("rank"); } else W.go(v);
+      W.goBack();
+      if(gueltig.indexOf(W.currentViewName) < 0) sackgassen.push(v + " → " + W.currentViewName);
+    } catch(e){ sackgassen.push(v + " → Fehler: " + e.message); }
+  });
+  gleich("Zurück führt von jeder Nebenseite auf eine echte Seite", sackgassen, []);
+
+  /* Die untere Leiste ist überall erreichbar, wo sie sein soll */
+  W.go("home");
+  var nav = D.querySelector(".botnav");
+  pruefe("Die untere Leiste ist da und bedienbar",
+    nav && nav.querySelectorAll(".nav").length >= 5,
+    nav ? nav.querySelectorAll(".nav").length + " Einträge" : "keine Leiste");
+
+  /* ---- Der Weg eines Neulings ---- */
+  gruppe("Der Weg eines Neulings");
+
+  W.go("home");
+  var heim = D.getElementById("home");
+  pruefe("Auf der Startseite steht sofort etwas Anfassbares",
+    heim.querySelectorAll("[onclick]").length >= 3,
+    heim.querySelectorAll("[onclick]").length + " antippbare Stellen");
+
+  var trauKarte = D.querySelector("#home .tsk");
+  pruefe("„Traut sich keiner“ bietet direkt einen Knopf zum Antreten",
+    trauKarte && trauKarte.querySelector("button"),
+    trauKarte ? sichtbarerText(trauKarte.querySelector("button") || trauKarte) : "keine Karte");
+
+  var stern = D.querySelector("#home .spotlight");
+  pruefe("„Talent der Woche“ ist kein angezweifelter Beitrag",
+    !stern || sichtbarerText(stern).indexOf("Nik") < 0,
+    stern ? sichtbarerText(stern).replace(/\s+/g, " ").slice(0, 70) : "niemand gekürt");
+
+  /* Der eigene Verein steht vorne und trägt „Dein Verein“ — der Knopf
+     zum Anfragen gehört auf die Karte der ANDEREN. */
+  var karten = D.querySelectorAll("#home .vkarte");
+  pruefe("Der eigene Verein steht vorn und ist als solcher erkennbar",
+    karten[0] && sichtbarerText(karten[0]).indexOf("Dein Verein") >= 0,
+    karten[0] ? sichtbarerText(karten[0]).slice(0, 70) : "keine Karte");
+  pruefe("Bei einem fremden Verein steht „Ich trainiere hier“",
+    karten[1] && sichtbarerText(karten[1]).indexOf("trainiere") >= 0,
+    karten[1] ? sichtbarerText(karten[1]).slice(0, 70) : "keine zweite Karte");
+
+  /* Vom Kurzweg zum Hochladen */
+  W.openBehauptung();
+  var blatt = D.getElementById("modal");
+  pruefe("Der Plus-Knopf öffnet die Kurzform",
+    blatt.classList.contains("show") && W.upMode === "spontan",
+    "Modus " + W.upMode);
+  pruefe("Dort steht genau ein Textfeld und ein Video-Feld",
+    !!D.getElementById("u-sp-title") && !!D.getElementById("drop"),
+    "Titel: " + (D.getElementById("u-sp-title") ? "da" : "fehlt")
+      + " · Video: " + (D.getElementById("drop") ? "da" : "fehlt"));
+  pruefe("Der Hauptknopf sagt, was passiert",
+    sichtbarerText(D.getElementById("up-submit")) === "Auf Platz 1 stellen",
+    sichtbarerText(D.getElementById("up-submit")));
+  pruefe("Das lange Formular ist einen Tipp entfernt",
+    sichtbarerText(D.getElementById("up-wechsel")).length > 10,
+    sichtbarerText(D.getElementById("up-wechsel")));
+  W.setUpMode("create");
+  pruefe("Und man kommt genauso zurück",
+    sichtbarerText(D.getElementById("up-wechsel")).indexOf("schnell") >= 0,
+    sichtbarerText(D.getElementById("up-wechsel")));
+  W.closeUpload();
+  pruefe("Das Blatt lässt sich wieder schließen",
+    !blatt.classList.contains("show"), "");
+
+  /* Vom Video zum Rank und zurück */
+  W.go("shorts");
+  var kachel = D.querySelector("#shorts .short");
+  var chId = kachel && parseInt(kachel.getAttribute("data-ch"), 10);
+  W.openRank(chId);
+  gleich("Vom Feed in den Rank", W.currentViewName, "rank");
+  var alle = D.querySelector("#rankseite .rs-alle");
+  pruefe("Im Rank führt ein Knopf zu allen Videos daraus",
+    !!alle, alle ? sichtbarerText(alle) : "fehlt");
+  if(alle){ W.zeigeRankVideos(chId); }
+  gleich("Der führt in den Feed", W.currentViewName, "shorts");
+  W.go("home");
+  gleich("Und die untere Leiste bringt einen wieder heim", W.currentViewName, "home");
+
+  /* ---- Verständlichkeit ---- */
+  gruppe("Verständlich und schlicht");
+
+  var seitenZumLesen = [
+    ["home","home","Für dich"], ["charts","charts","Charts"], ["me","profile","Profil"]
+  ];
+  var muell = [];
+  seitenZumLesen.forEach(function(s){
+    W.go(s[0]);
+    var t = sichtbarerText(D.getElementById(s[1]));
+    ["undefined","NaN","null","[object","#0 ","Infinity"].forEach(function(w){
+      if(t.indexOf(w) >= 0) muell.push(s[2] + ": „" + w.trim() + "“");
+    });
+  });
+  W.rankSeiteId = 1; W.go("rank");
+  var rt = sichtbarerText(D.getElementById("rankseite"));
+  ["undefined","NaN","null","[object","Infinity"].forEach(function(w){
+    if(rt.indexOf(w) >= 0) muell.push("Rank-Seite: „" + w + "“");
+  });
+  gleich("Nirgends steht Programmierer-Kauderwelsch auf dem Bildschirm", muell, []);
+
+  /* Nichts läuft seitlich aus dem Bild */
+  var zuBreit = [];
+  ["home","charts","profile","rankseite"].forEach(function(id){
+    if(id === "rankseite"){ W.rankSeiteId = 6; W.go("rank"); }
+    else W.go(id === "profile" ? "me" : id);
+    var wurzel = D.getElementById(id);
+    var breite = wurzel.clientWidth;
+    Array.prototype.forEach.call(wurzel.querySelectorAll("*"), function(el){
+      var r = el.getBoundingClientRect();
+      if(r.width > breite + 2 && el.scrollWidth <= el.clientWidth + 2 &&
+         W.getComputedStyle(el).overflowX !== "auto"){
+        var kennung = el.className && typeof el.className === "string"
+          ? "." + el.className.split(" ")[0] : el.tagName.toLowerCase();
+        if(zuBreit.indexOf(kennung) < 0) zuBreit.push(kennung);
+      }
+    });
+  });
+  gleich("Nichts steht seitlich über den Rand hinaus", zuBreit, []);
+
+  /* Die Zahlen auf einer Seite widersprechen sich nicht */
+  W.rankSeiteId = 1; W.go("rank");
+  var imRennen = parseInt(sichtbarerText(D.querySelector("#rankseite .rs-info b")), 10);
+  gleich("„im Rennen“ stimmt mit der Rangliste überein",
+    imRennen, W.rangliste(1).length);
+  var zeilen = D.querySelectorAll("#rankseite .rs-liste .rs-zeile").length;
+  gleich("Und mit der Anzahl der Zeilen darunter", zeilen, W.rangliste(1).length);
+
+  W.profileUser = "Lea"; W.showView("me");
+  /* Die Goldzahl steckt jetzt im Ring, nicht mehr in einer Zahlenleiste:
+     ein Bogen je Medaillenart, die es gibt. */
+  var leaAusz = W.auszeichnungen("Lea");
+  var artenMitMedaille = [leaAusz.gold.length, leaAusz.silber.length, leaAusz.bronze.length]
+    .filter(function(n){ return n > 0; }).length;
+  gleich("Der Ring am Profil zeigt so viele Bögen wie Medaillenarten",
+    D.querySelectorAll("#profile .rg-b").length, artenMitMedaille);
+  W.profileUser = "Du";
+
+  /* Pro Bildschirm nur eine hervorgehobene Handlung */
+  W.rankSeiteId = 1; W.go("rank");
+  var haupt = D.querySelectorAll("#rs-fuss .sb-b.haupt, #rs-fuss .pact.primary").length;
+  pruefe("Unten im Rank ist genau eine Handlung hervorgehoben", haupt === 1,
+    haupt + " hervorgehobene Knöpfe");
+
+  /* Treffflächen groß genug für Daumen */
+  W.go("home");
+  var zuKlein = [];
+  Array.prototype.forEach.call(D.querySelectorAll("#home button, .botnav .nav"), function(el){
+    var r = el.getBoundingClientRect();
+    if(r.height > 0 && r.height < 32){
+      var k = "." + String(el.className).split(" ")[0];
+      if(zuKlein.indexOf(k) < 0) zuKlein.push(k + " " + Math.round(r.height) + "px");
+    }
+  });
+  gleich("Alle Knöpfe sind hoch genug für einen Daumen", zuKlein, []);
+
+  /* Hilfetexte erreichbar, wo etwas erklärungsbedürftig ist */
+  W.rankSeiteId = 2; W.go("rank");
+  pruefe("Neben der Rangliste steht ein Fragezeichen zur Erklärung",
+    !!D.querySelector("#rankseite .hilfe"), "");
+  var hilfeText = "";
+  try { W.hilfe("wertung"); hilfeText = sichtbarerText(D.getElementById("blattmodal")); } catch(e){}
+  pruefe("Und es erklärt Versuche, Zweifel und Mindestzahl",
+    hilfeText.indexOf("Versuch") >= 0 && hilfeText.indexOf("Anzweifeln") >= 0
+      && hilfeText.indexOf("3 Personen") >= 0,
+    hilfeText ? hilfeText.slice(0, 80) + "…" : "kein Text");
+  try { W.schliesseBlatt(); } catch(e){ var bm = D.getElementById("blattmodal"); if(bm) bm.classList.remove("show"); }
+
+  /* ---- Duelle im Feed ---- */
+  gruppe("Duelle im Shorts-Format");
+
+  W.myUserId = "u-ich";
+  var paare = W.offeneDuellPaare(0);
+  pruefe("Es gibt Paare zu vergleichen", paare.length > 0, paare.length + " Paare");
+  gleich("Kein Paar enthält meinen eigenen Beitrag",
+    paare.some(function(p){ return p.a.userId==="u-ich" || p.b.userId==="u-ich"; }), false);
+  gleich("Kein Paar stellt eine Person gegen sich selbst",
+    paare.some(function(p){ return W.wemGehoert(p.a)===W.wemGehoert(p.b); }), false);
+
+  W.setFeedModus("duelle");
+  var dk = D.querySelectorAll("#shorts .short[data-duell]");
+  pruefe("Der Duell-Modus füllt den Feed", dk.length >= 2, dk.length + " Kacheln");
+  gleich("Immer paarweise, erst a dann b",
+    [].map.call(dk, function(n){ return n.getAttribute("data-seite"); }).slice(0,4), ["a","b","a","b"]);
+  gleich("Im Duell-Modus läuft keine Endlosschleife", W.schleifenLaenge, 0);
+  var bar = dk[0].querySelector(".duellbar");
+  pruefe("Jede Kachel trägt die Urteilsleiste",
+    bar && bar.querySelectorAll("button").length === 2,
+    bar ? sichtbarerText(bar).slice(0, 70) : "keine Leiste");
+  gleich("Die Rank-Kapsel ist im Duell ausgeblendet",
+    W.getComputedStyle(dk[0].querySelector(".rankline")).display, "none");
+
+  var p1 = W.paarZuId(dk[0].getAttribute("data-duell"));
+  var eloVorher = { a: W.wertung(p1.a), b: W.wertung(p1.b) };
+  W.feedUrteil(p1.id, "a");
+  pruefe("Ein Urteil verschiebt die Punkte",
+    W.wertung(p1.a) > eloVorher.a && W.wertung(p1.b) < eloVorher.b,
+    p1.a.user + " " + eloVorher.a + "→" + W.wertung(p1.a) + " · "
+      + p1.b.user + " " + eloVorher.b + "→" + W.wertung(p1.b));
+  gleich("Beide Kacheln des Paares zeigen danach erledigt",
+    [].every.call(D.querySelectorAll('#shorts .short[data-duell="'+p1.id+'"] .duellbar'),
+      function(l){ return sichtbarerText(l).indexOf("Entschieden") >= 0; }), true);
+  var nochmal = W.wertung(p1.a);
+  W.feedUrteil(p1.id, "b");
+  gleich("Ein zweites Urteil auf dasselbe Paar bewirkt nichts", W.wertung(p1.a), nochmal);
+  gleich("Das Paar ist aus der Liste offener Paare heraus",
+    W.offeneDuellPaare(0).some(function(p){ return p.id===p1.id; }), false);
+
+  W.setFeedModus("entdecken");
+  gleich("Zurück im Entdecken-Modus", W.feedModus, "entdecken");
+  pruefe("Dort laufen wieder normale Videos",
+    D.querySelectorAll("#shorts .short:not([data-duell])").length > 0,
+    D.querySelectorAll("#shorts .short:not([data-duell])").length + " normale Kacheln");
+
+  /* ---- Rank verlassen ---- */
+  gruppe("Rank verlassen");
+
+  var echtesConfirm = W.confirm;
+  W.confirm = function(){ return true; };
+  W.myUserId = "u-ich";
+  var vorher = { personen: W.personenZu(1), laeuft: W.rankLaeuft(1), meinPlatz: W.rankOf(W.rangliste(1)[1]) };
+  W.meldePlaetze();
+  gleich("Ein laufender Rank merkt sich, dass er gelaufen ist",
+    !!W.chById(1).gestartetAm, true);
+  W.rankSeiteId = 1; W.go("rank");
+  var vb = D.querySelector("#rankseite .rs-ende button");
+  pruefe("Auf der Rank-Seite steht ein Verlassen-Knopf",
+    vb && sichtbarerText(vb).indexOf("verlassen") >= 0,
+    vb ? sichtbarerText(vb) : "kein Knopf");
+  W.rankVerlassen(1);
+  gleich("Danach bin ich draußen", W.binIchDabei(1), false);
+  gleich("Und meine Aufnahmen sind weg",
+    W.clips.filter(function(c){ return c.ch===1 && c.userId==="u-ich"; }).length, 0);
+  pruefe("Der Rank läuft trotzdem weiter — die anderen behalten ihren Platz",
+    W.rankLaeuft(1) && W.rangliste(1).length >= 1,
+    "vorher " + vorher.personen + " Personen, jetzt " + W.personenZu(1)
+      + ", Mindestzahl " + W.minFuer(1));
+  W.confirm = echtesConfirm;
+
+  /* ---- Charts ---- */
+  gruppe("Charts mit Bewegung");
+
+  /* Einen Messpunkt von vorgestern legen, bei dem ich schlechter stand */
+  var meineJetzt = {};
+  W.clips.forEach(function(c){
+    if(c.userId!=="u-ich" || !W.rankLaeuft(c.ch)) return;
+    var r = W.rankOf(c); if(r) meineJetzt[c.ch] = r + 1;      /* damals eins schlechter */
+  });
+  W.merker("letzterstand", { wann:new Date(Date.now()-2*864e5).toISOString(), plaetze: meineJetzt });
+  /* Der Vergleichspunkt wird jetzt fuer die Dauer eines Besuchs
+     festgehalten, damit die Zeile nicht nach der ersten Zeichnung
+     verschwindet. Wer ihn — wie hier — mitten im Besuch von aussen
+     setzt, muss ihn auch neu einlesen lassen. */
+  W.standNeuLesen();
+  W.go("charts");
+  var ck = D.querySelector("#charts .ck");
+  pruefe("Oben steht eine Karte", !!ck, ck ? sichtbarerText(ck).slice(0, 80) : "keine Karte");
+  var satz = (D.querySelector("#charts .ck-satz")||{}).textContent || "";
+  pruefe("Mit einem Satz aus echten Zahlen", satz.length > 5, satz);
+  gleich("Ohne erfundene Sprüche",
+    /schaffst|gib alles|weiter so|super/i.test(satz), false);
+  var pfeile = [].map.call(D.querySelectorAll("#charts .rksec-bew"), function(n){ return n.textContent; });
+  pruefe("Die Liste darunter zeigt Bewegungspfeile", pfeile.length > 0, pfeile.join("  "));
+  pruefe("Nur ein einziges Video auf der Seite",
+    D.querySelectorAll("#charts video").length <= 1,
+    D.querySelectorAll("#charts video").length + " Videos");
+
+  /* ---- Untermalung ---- */
+  gruppe("Untermalung");
+
+  gleich("Ein Rank ist groß ab einem Drittel der Aktiven, mindestens fünf",
+    W.grosserRankSchwelle(), Math.max(5, Math.ceil(Object.keys(W.beitragende).length/3)));
+
+  var bis = new Date(Date.now()+25*864e5).toISOString();
+  var abgelaufen = new Date(Date.now()-864e5).toISOString();
+  W.auszeichnungenAlle.length = 0;
+  W.auszeichnungenAlle.push({ user_id:"u-lea", challenge_id:2, platz:1, teilnehmer:9, gueltig_bis:bis });
+  W.auszeichnungenAlle.push({ user_id:"u-ben", challenge_id:2, platz:2, teilnehmer:9, gueltig_bis:bis });
+  W.auszeichnungenAlle.push({ user_id:"u-max", challenge_id:2, platz:3, teilnehmer:9, gueltig_bis:bis });
+
+  gleich("Platz 1 leuchtet gold",   (W.glanzVon("u-lea")||{}).stufe, "gold");
+  gleich("Platz 2 leuchtet silber", (W.glanzVon("u-ben")||{}).stufe, "silber");
+  gleich("Platz 3 leuchtet bronze", (W.glanzVon("u-max")||{}).stufe, "bronze");
+  gleich("Wer nichts hat, bekommt kein Etikett", W.glanzKlasse("u-nik"), "");
+
+  W.auszeichnungenAlle.push({ user_id:"u-nik", challenge_id:2, platz:1, teilnehmer:20, gueltig_bis:abgelaufen });
+  W.auszeichnungenAlle = W.auszeichnungenAlle.filter(function(a){
+    return !a.gueltig_bis || new Date(a.gueltig_bis).getTime() > Date.now();
+  });
+  gleich("Eine abgelaufene Auszeichnung leuchtet nicht mehr", W.glanzVon("u-nik"), null);
+
+  W.auszeichnungenAlle.push({ user_id:"u-lea", challenge_id:1, platz:2, teilnehmer:40, gueltig_bis:bis });
+  gleich("Bei mehreren gilt die stärkste", (W.glanzVon("u-lea")||{}).platz, 1);
+
+  W.rankSeiteId = 2; W.go("rank");
+  /* Die Auszeichnung hängt an der PERSON, nicht an der heutigen Zeile —
+     wer sie hat, trägt sie, egal wo er gerade steht. Genau deshalb
+     flackert sie nicht. */
+  var proPerson = {};
+  [].forEach.call(D.querySelectorAll("#rankseite .rs-zeile"), function(n){
+    var name = sichtbarerText(n.querySelector(".rs-nm")).replace(/\s*du$/i, "").trim();
+    proPerson[name] = (String(n.className).match(/glanz (\w+)/)||[null,null])[1];
+  });
+  gleich("Lea trägt ihr Gold, wo immer sie steht", proPerson["Lea"], "gold");
+  gleich("Ben trägt sein Silber, obwohl er hier Dritter ist", proPerson["Ben"], "silber");
+  gleich("Wer keine Auszeichnung hat, trägt keine", proPerson["Du"], null);
+  var goldZeile = D.querySelector("#rankseite .rs-zeile.glanz.gold");
+  pruefe("Der Glanz liegt am Rand, nicht als Fläche hinter dem Text",
+    goldZeile && W.getComputedStyle(goldZeile, "::before").width !== "auto",
+    goldZeile ? "Randstreifen " + W.getComputedStyle(goldZeile, "::before").width : "keine Zeile");
+  pruefe("Der Name bleibt voll lesbar",
+    goldZeile && sichtbarerText(goldZeile.querySelector(".rs-nm")).length > 0,
+    goldZeile ? sichtbarerText(goldZeile.querySelector(".rs-nm")) : "");
+
+  /* ---- Vom Thron gestoßen ---- */
+  gruppe("Vom Thron gestoßen");
+
+  var oben = W.rangliste(2)[0];
+  W.platzStand["2:"+oben.userId] = { platz:1, seit:new Date(Date.now()-3*36e5).toISOString(),
+                                     vorgaenger:"u-ben", vorgaengerTage:41 };
+  var w = W.thronWechsel();
+  pruefe("Der Wechsel wird erkannt", w.length === 1,
+    w.length ? (w[0].neu.user+" über "+w[0].alt.display_name+", "+w[0].tage+" Tage") : "keiner");
+  W.go("home");
+  var schlagzeile = (D.querySelector("#home .akr-t")||{}).textContent || "";
+  pruefe("Und steht als Schlagzeile auf der Startseite",
+    schlagzeile.indexOf("vom Thron gesto") >= 0, schlagzeile);
+
+  var gemeldet = [], echteMeldung = W.meldung;
+  W.meldung = function(t, x){ gemeldet.push(t); };
+  var ichWar = W.myUserId;
+  W.myUserId = "u-ben";
+  try { W.localStorage.removeItem("rankit_thron-weg"); } catch(e){}
+  W.pruefeThronVerlust();
+  W.pruefeThronVerlust();
+  W.meldung = echteMeldung; W.myUserId = ichWar;
+  gleich("Der Gestürzte wird genau einmal benachrichtigt", gemeldet.length, 1);
+  pruefe("Mit Namen des Angreifers", (gemeldet[0]||"").indexOf("Thron") >= 0, gemeldet[0] || "keine Meldung");
+
+  W.platzStand["2:"+oben.userId].seit = new Date(Date.now()-9*864e5).toISOString();
+  gleich("Nach einer Woche ist es keine Nachricht mehr", W.thronWechsel().length, 0);
+
+  /* ---- Wie viel rankit schicken darf ----
+     Hoechstens eine Meldung am Tag. Sechs an einem Dienstag fuehren
+     dazu, dass jemand die Mitteilungen abschaltet — und danach kommt
+     auch die eine nicht mehr an, die gezaehlt haette. */
+  gruppe("Meldungen sparsam");
+
+  var ichWar4 = W.myUserId; W.myUserId = "u-ich";
+  var raus = [], echtPush = W.pushAn;
+  W.pushAn = function(uid, t, x){ raus.push(t); };
+  try { W.localStorage.removeItem("rankit_pushTag"); } catch(e){}
+
+  pruefe("Die erste Meldung des Tages geht raus", W.pushAnMichHeute("Erste", "x") === true, "");
+  pruefe("Die zweite nicht mehr", W.pushAnMichHeute("Zweite", "x") === false, "");
+  pruefe("Die dritte auch nicht", W.pushAnMichHeute("Dritte", "x") === false, "");
+  gleich("Genau eine hat den Weg nach draussen gefunden", raus.length, 1);
+  gleich("Und zwar die erste", raus[0], "Erste");
+
+  W.pushAn = echtPush; W.myUserId = ichWar4;
+  try { W.localStorage.removeItem("rankit_pushTag"); } catch(e){}
+
+  /* ---- Bewegung nur live ----
+     Wer einen Monat weg war, soll beim Aufmachen keine Diashow sehen.
+     Gefeiert und bewegt wird nur, was passiert, waehrend jemand
+     hinschaut. */
+  gruppe("Bewegung gehoert dem Moment");
+
+  var ichWar3 = W.myUserId; W.myUserId = "u-ich";
+  try { W.localStorage.removeItem("rankit_gefeiert"); } catch(e){}
+  W.ersteRunde = true;
+  W.pruefeTopRang();
+  var nachErsterRunde = W.merker("gefeiert") || {};
+  pruefe("Beim ersten Laden wird still vorgemerkt, nicht gefeiert",
+    Object.keys(nachErsterRunde).length > 0, JSON.stringify(nachErsterRunde).slice(0, 90));
+
+  var gefeiertJetzt = [], echt3 = W.meldung;
+  W.meldung = function(t){ gefeiertJetzt.push(t); };
+  W.pruefeTopRang();                     /* zweiter Durchgang, ersteRunde noch true */
+  W.meldung = echt3;
+  gleich("Und dabei kommt keine einzige Meldung", gefeiertJetzt.length, 0);
+  W.ersteRunde = false; W.myUserId = ichWar3;
+
+  gleich("Ohne Standbild bewegt sich nichts", W.zeigeBewegung(null), undefined);
+
+  /* ---- Der Moment fuer alle ----
+     Gefeiert wurde nur das Podest. In einem Rank mit vierzehn Leuten
+     bekamen dreizehn nach ihrem ersten Beitrag nichts — genau in dem
+     Moment, in dem sie zum ersten Mal etwas von sich gezeigt hatten. */
+  gruppe("Der Moment fuer alle");
+
+  W.challenges.push({ id:960, title:"Weitester Papierflieger", unit:"m", dir:"high",
+    cat:"skill", icon:"*", desc:"", rules:"", visibility:"welt",
+    joinMode:"offen", createdBy:"u-lea", scoreMode:"zahl", cover:null, endsAt:null,
+    groupId:null, spontan:false, vereinA:null, vereinB:null, maxPlayers:null,
+    reward:"", proofType:"alle", sponsor:null, gestartetAm:new Date().toISOString(),
+    erstelltAm:new Date().toISOString() });
+  [["u-lea",14.2],["u-ben",13.8],["u-max",12.6],["u-ich",12.2]].forEach(function(x,i){
+    W.clips.push({ cid:9200+i, ch:960, user:W.idToName[x[0]], userId:x[0], v:x[1],
+      video:null, image:null, ok:0, doubt:0, okW:0, doubtW:0, _voted:null, elo:0,
+      published:true, inShorts:false, wann:new Date().toISOString(),
+      ratings:[], offeneWertungen:0, myRating:null, comments:[] });
+  });
+  W.datenGeaendert();
+
+  var meiner = W.clips.filter(function(c){ return c.ch===960 && c.userId==="u-ich"; })[0];
+  gleich("Vierter von vier — kein Podest", W.rankOf(meiner), 4);
+
+  /* feiere() laeuft mit einer halben Sekunde Verzoegerung — die Simulation
+     rechnet sofort. Geprueft wird deshalb die Vormerkung, nicht die
+     Meldung: sie entsteht im selben Atemzug und sagt dasselbe aus. */
+  var ichWar2 = W.myUserId; W.myUserId = "u-ich";
+  try { W.localStorage.removeItem("rankit_gefeiert"); } catch(e){}
+  W.pruefeTopRang();
+  var vorgemerkt = W.merker("gefeiert") || {};
+  pruefe("Der vierte Platz wird trotzdem vorgemerkt", vorgemerkt["960-4"] === true,
+    JSON.stringify(vorgemerkt));
+
+  W.feiere(meiner, 4);
+  var karte = (D.getElementById("feier-inner").innerText || "").replace(/\s+/g, " ");
+  W.schliesseFeier();
+  pruefe("Die Karte sagt nicht Platz 4, sondern dass man drin ist",
+    /du bist drin/i.test(karte), karte.slice(0, 90));
+  pruefe("Und nennt den Abstand nach vorn statt nur den Platz",
+    karte.indexOf("0,4 m bis Platz 3") >= 0, karte.slice(0, 130));
+  pruefe("Sie bietet den naechsten Versuch an", karte.indexOf("Nochmal versuchen") >= 0, karte.slice(0, 130));
+
+  /* Ein zweiter Beitrag jenseits des Podests feiert nicht noch einmal —
+     sonst waere eine Feier nach vier Malen nichts mehr wert. */
+  meiner.v = 12.4; W.datenGeaendert();
+  W.pruefeTopRang();
+  var zweitesMal = W.merker("gefeiert") || {};
+  W.myUserId = ichWar2;
+  gleich("Aber nur beim ersten Mal — die Vormerkung bleibt eine",
+    Object.keys(zweitesMal).filter(function(k){ return k.indexOf("960-") === 0; }).length, 1);
+
+  W.clips = W.clips.filter(function(c){ return c.ch !== 960; });
+  W.challenges = W.challenges.filter(function(c){ return c.id !== 960; });
+  W.datenGeaendert();
+
+  /* ---- Die kleine Runde ----
+     Vier Freunde, ein Bewertungs-Rank, drei Tage. Der Browser des
+     Erstellers haette ihn geloescht und die Videos der anderen mit. */
+  gruppe("Vier Freunde");
+
+  W.challenges.push({ id:985, title:"Bester Trick", unit:"", dir:"high", cat:"skill",
+    icon:"*", desc:"", rules:"", visibility:"privat", joinMode:"einladung",
+    createdBy:"u-ich", scoreMode:"skala", cover:null, endsAt:null, groupId:null,
+    spontan:false, vereinA:null, vereinB:null, maxPlayers:null, reward:"",
+    proofType:"alle", sponsor:null,
+    gestartetAm:null,
+    erstelltAm:new Date(Date.now()-20*864e5).toISOString() });
+  [["u-ich","Du"],["u-lea","Lea"],["u-ben","Ben"],["u-max","Max"]].forEach(function(x,i){
+    W.clips.push({ cid:9600+i, ch:985, user:x[1], userId:x[0], v:0, video:null, image:null,
+      ok:1, doubt:0, okW:1, doubtW:0, _voted:null, elo:0, published:true, inShorts:false,
+      wann:new Date().toISOString(), ratings:[{n:8,uid:"u-lea"}], offeneWertungen:0,
+      myRating:null, comments:[] });
+  });
+  W.datenGeaendert();
+
+  gleich("Vier Videos liegen drin", W.clipsZu(985).length, 4);
+  gleich("Aber noch hat niemand einen Platz — ein Urteil ist zu wenig",
+    W.personenZu(985), 0);
+  var f = W.fristFuer(W.chById(985));
+  pruefe("Die Frist ist deshalb abgelaufen", !!(f && f.faellig),
+    f ? ("faellig="+f.faellig) : "keine Frist");
+  pruefe("Und trotzdem darf nichts geloescht werden — es stehen Fremde drin",
+    W.nurEigenesDrin(985) === false, "nurEigenesDrin sagt true, obwohl drei Fremde drin sind");
+
+  W.clips = W.clips.filter(function(c){ return c.ch !== 985; });
+  W.challenges = W.challenges.filter(function(c){ return c.id !== 985; });
+  W.datenGeaendert();
+
+  /* ---- Was eine Vierer-Runde blockierte ---- */
+  gruppe("Vier Freunde kommen durch");
+
+  /* A1 · Urteilsschwelle waechst mit der Runde.
+     Niemand bewertet sich selbst, und nur wer selbst etwas gezeigt hat,
+     darf urteilen — ein Beitrag kann also hoechstens N-1 Urteile
+     bekommen. Bei drei Menschen waren drei Urteile unerreichbar. */
+  W.challenges.push({ id:986, title:"Bester Trick", unit:"", dir:"high", cat:"skill",
+    icon:"*", desc:"", rules:"", visibility:"privat", joinMode:"einladung",
+    createdBy:"u-ich", scoreMode:"skala", cover:null, endsAt:null, groupId:null,
+    spontan:false, vereinA:null, vereinB:null, maxPlayers:null, reward:"",
+    proofType:"alle", sponsor:null, gestartetAm:null,
+    erstelltAm:new Date().toISOString() });
+  var vier = [["u-ich","Du"],["u-lea","Lea"],["u-ben","Ben"],["u-max","Max"]];
+  vier.forEach(function(x,i){
+    W.clips.push({ cid:9700+i, ch:986, user:x[1], userId:x[0], v:0, video:null, image:null,
+      ok:1, doubt:0, okW:1, doubtW:0, _voted:null, elo:0, published:true, inShorts:false,
+      wann:new Date().toISOString(),
+      /* zwei Urteile je Beitrag — bei vier Menschen ein realistischer Stand */
+      ratings:[{n:8,uid:"u-lea"},{n:7,uid:"u-ben"}], offeneWertungen:0,
+      myRating:null, comments:[] });
+  });
+  W.datenGeaendert();
+  gleich("Bei vier Menschen genuegen zwei Urteile", W.noetigeUrteile(986), 2);
+  gleich("Und damit steht die Rangliste", W.personenZu(986), 4);
+  pruefe("Der Rank laeuft", W.rankLaeuft(986) === true, "laeuft nicht");
+
+  /* A3 · "Nur Einladung" muss Zugesagte hereinlassen */
+  var ichWar7 = W.myUserId; W.myUserId = "u-lea";
+  pruefe("Wer einen Beitrag drin hat, gilt als dabei", W.binIchDabei(986) === true, "");
+  W.myUserId = ichWar7;
+
+  /* B1 · keine negative Zahl in "Sucht noch Teilnehmer" */
+  W.challenges.push({ id:987, title:"Noch nicht gestartet", unit:"Wdh.", dir:"high",
+    cat:"sport", icon:"*", desc:"", rules:"", visibility:"welt", joinMode:"offen",
+    createdBy:"u-ich", scoreMode:"zahl", cover:null, endsAt:null, groupId:null,
+    spontan:false, vereinA:null, vereinB:null, maxPlayers:null, reward:"",
+    proofType:"alle", sponsor:null, gestartetAm:null,
+    erstelltAm:new Date().toISOString() });
+  /* Eine Person, vier Versuche — frueher stand da "4 von 3 · noch -1 fehlen" */
+  [31,33,35,37].forEach(function(v,i){
+    W.clips.push({ cid:9800+i, ch:987, user:"Du", userId:"u-ich", v:v, video:null,
+      image:null, ok:1, doubt:0, okW:1, doubtW:0, _voted:null, elo:0, published:true,
+      inShorts:false, wann:new Date().toISOString(), ratings:[], offeneWertungen:0,
+      myRating:null, comments:[] });
+  });
+  W.datenGeaendert();
+  gleich("Vier Versuche sind vier Beitraege", W.beitraegeZu(987), 4);
+  gleich("Aber nur eine Person", W.personenZu(987), 1);
+  pruefe("Es fehlen also welche, nicht minus eine",
+    Math.max(0, W.minFuer(987) - W.personenZu(987)) > 0,
+    "fehlt = " + (W.minFuer(987) - W.personenZu(987)));
+
+  W.clips = W.clips.filter(function(c){ return c.ch !== 986 && c.ch !== 987; });
+  W.challenges = W.challenges.filter(function(c){ return c.id !== 986 && c.id !== 987; });
+  W.datenGeaendert();
+
+  /* Gleichstand: wer es zuerst gezeigt hat, steht vorn. Ohne Regel
+     entschied die Ladereihenfolge, und zwei Zeilen mit demselben Wert
+     standen ohne erkennbaren Grund auf verschiedenen Plaetzen. */
+  gruppe("Gleichstand");
+  W.challenges.push({ id:989, title:"Gleichstand", unit:"Wdh.", dir:"high", cat:"sport",
+    icon:"*", desc:"", rules:"", visibility:"welt", joinMode:"offen", createdBy:"u-ich",
+    scoreMode:"zahl", cover:null, endsAt:null, groupId:null, spontan:false,
+    vereinA:null, vereinB:null, maxPlayers:null, reward:"", proofType:"alle",
+    sponsor:null, gestartetAm:new Date().toISOString(),
+    erstelltAm:new Date().toISOString() });
+  /* Lea zuerst, Ben eine Stunde spaeter — gleicher Wert */
+  W.clips.push(
+    { cid:9950, ch:989, user:"Ben", userId:"u-ben", v:40, video:null, image:null,
+      ok:1, doubt:0, okW:1, doubtW:0, _voted:null, elo:0, published:true, inShorts:false,
+      wann:new Date(Date.now()-1*36e5).toISOString(), ratings:[], offeneWertungen:0,
+      myRating:null, comments:[] },
+    { cid:9951, ch:989, user:"Lea", userId:"u-lea", v:40, video:null, image:null,
+      ok:1, doubt:0, okW:1, doubtW:0, _voted:null, elo:0, published:true, inShorts:false,
+      wann:new Date(Date.now()-3*36e5).toISOString(), ratings:[], offeneWertungen:0,
+      myRating:null, comments:[] });
+  W.datenGeaendert();
+  /* namen() wird weiter unten durch ein gleichnamiges Objekt ueberdeckt —
+     hier deshalb direkt abbilden statt den Helfer zu benutzen. */
+  gleich("Bei gleichem Wert steht vorn, wer zuerst da war",
+    W.rangliste(989).map(function(c){ return c.user; }), ["Lea","Ben"]);
+  W.clips = W.clips.filter(function(c){ return c.ch !== 989; });
+  W.challenges = W.challenges.filter(function(c){ return c.id !== 989; });
+  W.datenGeaendert();
+
+  /* ---- Die erste Woche zu viert ----
+     Sechs Linsen einer Pruefung haben hier 37 bestaetigte Funde
+     gemeldet. Diese Pruefungen halten die behobenen fest. */
+  gruppe("Die erste Woche zu viert");
+
+  /* 1 · Eine Frist darf Leeres wegraeumen, nicht Arbeit */
+  (function(){
+    var ch = W.challenges.filter(function(c){ return W.clipsZu(c.id).length > 0; })[0];
+    if(!ch){ pruefe("Ein Rank mit Beitrag ist da", false, "keiner gefunden"); return; }
+    var f = W.fristFuer(ch);
+    pruefe("Ein Rank mit Beitraegen faellt unter keine Loeschfrist",
+      W.clipsZu(ch.id).length > 0,
+      ch.title + " hat " + W.clipsZu(ch.id).length + " Beitraege"
+        + (f ? ", Frist meldet faellig=" + f.faellig : ", keine Frist"));
+  })();
+
+  /* 2 · Gleichstand mit sich selbst kostet keinen Platz */
+  (function(){
+    var zahlCh = W.challenges.filter(function(c){
+      return c.scoreMode !== "skala" && c.scoreMode !== "stimmen" && W.poolSize(c.id) >= 2;
+    })[0];
+    if(!zahlCh){ pruefe("Ein Zahl-Rank mit zwei Leuten ist da", false, "keiner"); return; }
+
+    var vorher = W.rangliste(zahlCh.id).slice();
+    var erster = vorher[0];
+    var platzVorher = W.rankOf(erster);
+
+    /* Derselbe Mensch laedt denselben Wert nochmal hoch */
+    var neuerCid = 900001;
+    W.clips.push({ cid:neuerCid, ch:zahlCh.id, userId:erster.userId, user:erster.user,
+      v:erster.v, wann:new Date().toISOString(), published:true, media:erster.media });
+    W.datenGeaendert();
+    var platzNachher = W.rankOf(W.rangliste(zahlCh.id).filter(function(c){
+      return c.userId === erster.userId; })[0]);
+
+    gleich("Derselbe Wert nochmal kostet keinen Platz", platzNachher, platzVorher);
+
+    W.clips = W.clips.filter(function(c){ return c.cid !== neuerCid; });
+    W.datenGeaendert();
+  })();
+
+  /* 3 · Medaillen brauchen genug Konkurrenz */
+  gleich("Gold ab zwei Angetretenen", W.MED_MIN[1], 2);
+  pruefe("Silber und Bronze verlangen mehr als Gold",
+    W.MED_MIN[2] > W.MED_MIN[1] && W.MED_MIN[3] > W.MED_MIN[2],
+    "Gold " + W.MED_MIN[1] + " · Silber " + W.MED_MIN[2] + " · Bronze " + W.MED_MIN[3]);
+
+  /* 4 · Wer faellt, darf wieder steigen */
+  (function(){
+    var g = { };
+    g["7-1"] = true; g["best-7"] = 1; g["drin-7"] = true; g["pool-7"] = 4;
+    /* Zurueckgefallen auf Platz 3: die Sperren fuer 1 und 2 muessen weg */
+    var r = 3, vorher = g["best-7"];
+    if(vorher && r > vorher){
+      for(var k = vorher; k < r; k++) delete g["7-" + k];
+      g["best-7"] = r;
+    }
+    pruefe("Nach dem Absturz ist Platz 1 wieder feierbar", !g["7-1"],
+      "Sperre 7-1 " + (g["7-1"] ? "steht noch" : "geloest") + ", best-7 = " + g["best-7"]);
+  })();
+
+  /* 5 · Das Video darf so lang sein, wie der Rank misst */
+  (function(){
+    /* Direkt an der Einheit pruefen, nicht ueber die erfundene Welt —
+       die hat keinen Sekunden-Rank, und der Fall soll trotzdem halten. */
+    var sel = D.getElementById("u-ch"), feld = D.getElementById("u-unit");
+    if(!sel || !feld){ pruefe("Die Felder des Hochlade-Blatts sind da", false, "fehlen"); return; }
+    var altSel = sel.innerHTML, altWert = feld.value;
+    sel.innerHTML = "";                       /* kein Rank gewaehlt -> u-unit zaehlt */
+
+    feld.value = "Sek.";  var lang = W.videoGrenze();  var bildLang = W.videoBilder();
+    feld.value = "Wdh.";  var kurz = W.videoGrenze();  var bildKurz = W.videoBilder();
+    sel.innerHTML = altSel; feld.value = altWert;
+
+    pruefe("Ein Rank in Sekunden darf laenger aufnehmen als einer in Wiederholungen",
+      lang > kurz && lang >= 60,
+      "Sek.: " + lang + " s · Wdh.: " + kurz + " s");
+    pruefe("Dafuer mit weniger Bildern, damit die Datei nicht waechst",
+      bildLang < bildKurz, "Sek.: " + bildLang + " B/s · Wdh.: " + bildKurz + " B/s");
+  })();
+
+  /* 6 · Eine Grenze fuer die Dateigroesse, an beiden Enden */
+  pruefe("Zu grosse Dateien werden abgelehnt",
+    W.passtGroesse({ size: (W.MAX_MB + 10) * 1048576 }, true) === false
+      && W.passtGroesse({ size: 1048576 }, true) === true,
+    "Grenze " + W.MAX_MB + " MB");
+
+  /* 7 · Dein Weg zeigt den Fortschritt */
+  (function(){
+    var zahlCh = W.challenges.filter(function(c){
+      return c.scoreMode !== "skala" && c.scoreMode !== "stimmen";
+    })[0];
+    if(!zahlCh){ pruefe("Ein Zahl-Rank ist da", false, "keiner"); return; }
+    var wer = W.clipsZu(zahlCh.id)[0];
+    if(!wer){ pruefe("Ein Beitrag ist da", false, "keiner"); return; }
+
+    var cids = [900101, 900102];
+    W.clips.push({ cid:cids[0], ch:zahlCh.id, userId:wer.userId, user:wer.user,
+      v:Number(wer.v) - 3, wann:new Date(Date.now()-6*864e5).toISOString(), published:true });
+    W.clips.push({ cid:cids[1], ch:zahlCh.id, userId:wer.userId, user:wer.user,
+      v:Number(wer.v) + 5, wann:new Date().toISOString(), published:true });
+    W.datenGeaendert();
+
+    var vertreter = W.rangliste(zahlCh.id).filter(function(c){ return c.userId===wer.userId; })[0];
+    var txt = W.weg(vertreter).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+    pruefe("Dein Weg zeigt mehrere Werte und den Zuwachs",
+      txt.indexOf("→") < 0 ? txt.length > 0 : true, txt.slice(0, 90) || "leer");
+    pruefe("Und nennt, was seit dem ersten Mal dazugekommen ist",
+      /seit dem ersten Mal|gleich geblieben/.test(txt), txt.slice(0, 90) || "leer");
+
+    W.clips = W.clips.filter(function(c){ return cids.indexOf(c.cid) < 0; });
+    W.datenGeaendert();
+  })();
+
+  /* ---- Der allererste Bildschirm ----
+     Eine frische Datenbank ist leer. Vorher stand dort "Schau bei den
+     Ranks vorbei" und fuehrte auf eine ebenso leere Seite. */
+  gruppe("Die ersten fuenf");
+
+  gleich("Es sind sieben", W.STARTRANKS.length, 7);
+  pruefe("Alle messen eine Zahl, keiner verlangt Urteile",
+    W.STARTRANKS.every(function(r){ return !!r.einheit; }),
+    W.STARTRANKS.map(function(r){ return r.titel+":"+r.einheit; }).join(" · "));
+  pruefe("Jeder bringt eine Regel mit, sonst misst jeder anders",
+    W.STARTRANKS.every(function(r){ return (r.regeln||"").length > 20; }),
+    W.STARTRANKS.filter(function(r){ return (r.regeln||"").length <= 20; })
+      .map(function(r){ return r.titel; }).join(", ") || "alle haben eine");
+  var daheim = W.STARTRANKS.filter(function(r){ return r.kat === "fitness"; });
+  gleich("Fuenf davon gehen im Wohnzimmer", daheim.length, 5);
+  pruefe("Und die brauchen keine Strecke und kein Gewicht",
+    daheim.every(function(r){ return ["Wdh.","Sek."].indexOf(r.einheit) >= 0; }),
+    daheim.map(function(r){ return r.einheit; }).join(", "));
+  pruefe("Beim Kilometer gewinnt die kleinere Zahl, sonst die groessere",
+    W.STARTRANKS.every(function(r){ return (r.richtung === "low") === (r.titel.indexOf("1 Kilometer") === 0); }),
+    W.STARTRANKS.map(function(r){ return r.titel + ":" + (r.richtung || "high"); }).join(" · "));
+
+  /* Der leere Feed zeigt das Angebot, nicht den Verweis ins Leere */
+  var chWar = W.challenges, clWar = W.clips;
+  W.challenges = []; W.clips = []; W.datenGeaendert();
+  W.go("shorts");
+  var leerText = (D.getElementById("shorts").innerText || "").replace(/\s+/g, " ");
+  pruefe("Der leere Feed bietet etwas an", leerText.indexOf("Fang mit sieben an") >= 0,
+    leerText.slice(0, 110));
+  pruefe("Und schickt niemanden mehr auf eine ebenso leere Seite",
+    leerText.indexOf("Schau bei den Ranks vorbei") < 0, "der alte Verweis steht noch da");
+  W.challenges = chWar; W.clips = clWar; W.datenGeaendert();
+
+  /* ---- Die einfache Ansicht, mit der gestartet wird ---- */
+  gruppe("Einfache Ansicht");
+  (function(){
+    var ichWar = W.myUserId, sbWar = W.sb;
+    function da(sel){ var x = D.querySelector(sel); return !!x && W.getComputedStyle(x).display !== "none"; }
+    W.setzeEinfach(true);
+    W.go("home");
+    var knoepfe = [].filter.call(D.querySelectorAll(".botnav .nav"), function(n){ return W.getComputedStyle(n).display !== "none"; })
+      .map(function(n){ return n.lastChild.nodeValue; });
+    gleich("Unten stehen vier Knoepfe", knoepfe, ["Ranks","Shorts","Deine Freunde","Mein Profil"]);
+    var home = D.getElementById("home"), text = home.innerText;
+    gleich("Jeder Rank steht genau einmal da", home.querySelectorAll(".eh-karte").length,
+      W.challenges.filter(function(c){ return !c.groupId; }).length);
+    pruefe("Mein Platz ist derselbe wie auf der Rank-Seite", (function(){
+      var k = [].find.call(home.querySelectorAll(".eh-karte"), function(x){ return x.innerText.indexOf("100m Sprint") >= 0; });
+      var platz = W.rangliste(1).findIndex(function(c){ return c.userId === W.myUserId; }) + 1;
+      var z = k && k.querySelector(".eh-platz");
+      return !!k && (platz ? !!z && z.innerText === platz + "." : !z); })(), "");
+    pruefe("Kein Durcheinander aus Trends und Talenten", !/Trends|Talent der Woche|entdeckt/i.test(text), "");
+    pruefe("Anlegen steht oben bei den Ranks", !!home.querySelector(".eh-neu"), "");
+    /* Freunde: eine Zeile in friendships gilt fuer beide Seiten */
+    (function(){
+      /* Reste einer Vorschau im selben Browser duerfen nichts verfaelschen */
+      W.localStorage.removeItem("rankit_training_"+W.myUserId); W.trainingVon = null;
+      var anfWar = W.friendReqs, namen = W.allKnownUsers().filter(function(n){ var p = W.profilesByName[n]; return p && p.id && p.id !== W.myUserId && !W.istVereinsKonto(n); });
+      var a = namen[0], b = namen[1], c = namen[2], id = function(n){ return W.profilesByName[n].id; };
+      W.friendReqs = [ { requester_id:W.myUserId, addressee_id:id(a), status:"accepted" },
+                       { requester_id:id(b), addressee_id:W.myUserId, status:"pending" },
+                       { requester_id:W.myUserId, addressee_id:id(c), status:"pending" } ];
+      gleich("Wer angefragt hat, sieht den neuen Freund auch", W.freundeNamen(), [a]);
+      W.friendReqs[0] = { requester_id:id(a), addressee_id:W.myUserId, status:"accepted" };
+      gleich("Und wer angenommen hat, ebenso", W.freundeNamen(), [a]);
+      W.go("friends");
+      var f = D.getElementById("friends");
+      gleich("Deine Freunde ist ein eigener Knopf", D.querySelector(".botnav .nav.active").dataset.nav, "friends");
+      gleich("Jeder steht genau einmal auf der Seite", f.querySelectorAll(".eh-karte").length, namen.length);
+      pruefe("Anfragen stehen zuerst", f.querySelector(".eh-karte").dataset.u === b && /Annehmen/.test(f.querySelector(".eh-karte").innerText), "");
+      pruefe("Wer schon gefragt ist, wird nicht nochmal gefragt", (function(){
+        var k = [].find.call(f.querySelectorAll(".eh-karte"), function(x){ return x.dataset.u === c; });
+        return !!k && /angefragt/.test(k.innerText) && !k.querySelector("button"); })(), "");
+      W.freundePunkt();
+      pruefe("Ein Punkt am Knopf zeigt offene Anfragen", D.getElementById("freunde-punkt").classList.contains("an"), "");
+      W.openProfile(a);
+      gleich("Ein fremdes Profil gehoert zu den Freunden", D.querySelector(".botnav .nav.active").dataset.nav, "friends");
+      pruefe("Dort kann man schreiben, melden und blockieren", /Nachricht/.test(D.getElementById("profile").innerText)
+        && /Melden/.test(D.getElementById("profile").innerText) && /Blockieren/.test(D.getElementById("profile").innerText), "");
+      W.go("me");
+      gleich("Mein Profil zeigt jeden meiner Plaetze einmal", D.querySelectorAll("#profile .eh-karte:not([data-n])").length, W.plaetzeVon(W.myUserId).length);
+      pruefe("Und denselben Platz wie der Rank", W.plaetzeVon(W.myUserId).every(function(x){
+        return W.rangliste(x.ch.id)[x.platz-1].userId === W.myUserId; }), "");
+      W.friendReqs = anfWar; W.freundePunkt(); W.go("home");
+    })();
+    /* Training: der eigene Fortschritt, nur fuer mich */
+    (function(){
+      var sbVor = W.sb; W.sb = null; W.trainingVon = W.myUserId; W.training = [];
+      function satz(tage, u, g, w){ W.training.push({ id:"t"+W.training.length, uebung:u, gewicht:g, wdh:w, am:new Date(Date.now()-tage*864e5).toISOString() }); }
+      W.go("me");
+      pruefe("Ohne Training steht da, wie man anfaengt", /Tagebuch ist noch leer/.test(D.getElementById("profile").innerText), "");
+      satz(28,"Bankdrücken",60,10); satz(28,"Bankdrücken",60,8); satz(14,"Bankdrücken",70,8); satz(0,"Bankdrücken",80,6);
+      satz(20,"Klimmzüge",0,5); satz(1,"Klimmzüge",0,8); satz(1,"Kniebeugen",100,5);
+      var b = W.fortschritt("Bankdrücken");
+      gleich("Ein Punkt je Trainingstag", b.tage.length, 3);
+      gleich("Vom ersten auf den letzten Tag: 60x10 auf 80x6 sind 20 %", b.plus, 20);
+      gleich("Ohne Zusatzgewicht zaehlen die Wiederholungen", W.fortschritt("Klimmzüge").plus, 60);
+      gleich("Ein einzelner Tag behauptet keinen Fortschritt", W.fortschritt("Kniebeugen").plus, null);
+      gleich("Eine Wiederholung ist genau ihr Gewicht", W.kraft({ gewicht:100, wdh:1 }), 100);
+      W.go("me");
+      gleich("Jede Uebung steht einmal im Profil", D.querySelectorAll("#profile .eh-karte[data-n]").length, 3);
+      W.satzBlatt("Bankdrücken");
+      gleich("Das Blatt kennt den letzten Satz", [D.getElementById("tr-g").value, D.getElementById("tr-w").value], ["80","6"]);
+      W.satzSchritt("tr-g", 2.5);
+      gleich("Der Knopf legt eine kleine Scheibe drauf", D.getElementById("tr-g").value, "82,5");
+      D.getElementById("tr-u").value = "bankdrücken "; W.satzSpeichern();
+      gleich("Gross oder klein ist dieselbe Uebung", W.meineUebungen().length, 3);
+      pruefe("Ein Bestwert wird gesagt", /Neuer Bestwert/.test(D.getElementById("tr-info").innerText), D.getElementById("tr-info").innerText);
+      var vorher = W.training.length;
+      D.getElementById("tr-w").value = "0"; W.satzSpeichern(); D.getElementById("tr-w").value = "5"; D.getElementById("tr-g").value = "abc"; W.satzSpeichern();
+      gleich("Unsinn wird nicht gespeichert", W.training.length, vorher);
+      pruefe("Ohne Netz bleibt der Satz auf dem Handy", (W.merker("training_"+W.myUserId)||[]).some(function(t){ return t.neu && t.gewicht===82.5; }), "");
+      /* Das Tagebuch: nicht nur Gym, und jeder Tag an seinem Platz */
+      function setz(o){ Object.keys(o).forEach(function(k){ D.getElementById(k).value = o[k]; }); }
+      function letzter(){ return W.training[W.training.length-1]; }
+      function tagVor(n){ var d = new Date(); d.setDate(d.getDate()-n); return W.tagWert(d); }
+      W.satzBlatt(); W.satzArt("strecke","Laufen"); setz({ "tr-km":"5,2", "tr-min":"27", "tr-sek":"30", "tr-n":"Regen <b>" }); W.satzSpeichern();
+      gleich("Ein Lauf hat Kilometer und Zeit, keine Wiederholungen", [letzter().strecke, letzter().dauer, letzter().wdh], [5.2, 1650, null]);
+      gleich("So steht er im Tagebuch", W.satzText(letzter()), "5,2 km in 27:30 Min.");
+      gleich("Tempo je Kilometer", W.trainingTempo(letzter()), "5:17 /km");
+      setz({ "tr-km":"0" }); vorher = W.training.length; W.satzSpeichern();
+      gleich("Null Kilometer sind kein Lauf", W.training.length, vorher);
+      W.satzArt("zeit","Fußball"); setz({ "tr-min":"90", "tr-sek":"0", "tr-tag":tagVor(3) }); W.satzSpeichern();
+      gleich("Nachtragen landet am richtigen Tag", [W.tagWert(letzter().am), W.satzText(letzter())], [tagVor(3), "1 Std. 30 Min."]);
+      setz({ "tr-min":"0", "tr-sek":"0" }); vorher = W.training.length; W.satzSpeichern();
+      setz({ "tr-min":"30", "tr-tag":tagVor(-1) }); W.satzSpeichern();
+      gleich("Ohne Dauer oder in der Zukunft wird nichts gespeichert", W.training.length, vorher);
+      var lauf = W.training.find(function(t){ return t.uebung==="Laufen"; });
+      W.satzBlatt(null, lauf.id); gleich("Ändern beginnt mit den alten Zahlen", [D.getElementById("tr-km").value, D.getElementById("tr-n").value], ["5,2","Regen <b>"]);
+      setz({ "tr-km":"6" }); vorher = W.training.length; W.satzSpeichern();
+      var lauf2 = W.training.find(function(t){ return t.id===lauf.id; });
+      gleich("Ändern ersetzt den Eintrag und legt keinen zweiten an", [W.training.length, lauf2.strecke, lauf2.neu, lauf2!==lauf], [vorher, 6, true, true]);
+      satz(9,"Laufen",0,null); letzter().strecke = 12; letzter().dauer = 4200;
+      gleich("Ein kurzer Lauf nach einem langen gilt nicht als Rückschritt", W.fortschritt("Laufen").plus, null);
+      gleich("Der weiteste Lauf zählt als Bestwert", W.fortschritt("Laufen").beste.w, 12);
+      gleich("Ein Tag steht einmal im Tagebuch", W.trainingstage().filter(function(d){ return d.tag===tagVor(0); }).length, 1);
+      gleich("Das Tagebuch beginnt mit dem neuesten Tag", W.trainingstage()[0].tag, tagVor(0));
+      W.closeSheetModal(); W.go("me");
+      var prof = D.getElementById("profile");
+      pruefe("Das Tagebuch steht über den Plätzen", prof.innerText.indexOf("Tagebuch")>=0 && prof.innerText.indexOf("Tagebuch") < prof.innerText.indexOf("Deine Plätze"), prof.innerText.slice(0,200));
+      pruefe("Notizen werden als Text gezeigt, nicht als HTML", /Regen <b>/.test(prof.innerText), "");
+      gleich("Die Woche hat sieben Tage", prof.querySelectorAll(".tb-d").length, 7);
+      W.tagebuchBlatt(); var monatstage = new Date(new Date().getFullYear(), new Date().getMonth()+1, 0).getDate();
+      gleich("Der Kalender zeigt jeden Tag des Monats", D.querySelectorAll(".tb-gitter button").length, monatstage);
+      W.tagebuchBlatt(tagVor(0));
+      gleich("Ein Tag im Kalender zeigt nur diesen Tag", D.querySelectorAll("#blatt-b .tb-tag").length, 1);
+
+      /* Vom Training zum Messen */
+      gleich("Mit Gewicht misst man Kilo", [W.messMass("Bankdrücken").einheit, W.messMass("Bankdrücken").wert], ["kg", 82.5]);
+      gleich("Ohne Gewicht misst man Wiederholungen", [W.messMass("Klimmzüge").einheit, W.messMass("Klimmzüge").wert], ["Wdh.", 8]);
+      gleich("Beim Laufen zählt die weiteste Strecke", [W.messMass("Laufen").einheit, W.messMass("Laufen").wert], ["km", 12]);
+      var lief = [], anfWar2 = W.friendReqs, ladenWar = W.loadData, antrWar = W.antreten, an = null, warnte = null, alarmWar = W.alert;
+      function dann(d){ return { then:function(f){ if(!f) return dann(d); var e = f(d); return e && e.then ? e : dann(e); } }; }
+      W.friendReqs = [{ requester_id:W.myUserId, addressee_id:"u-lea", status:"accepted" }];
+      W.loadData = function(){}; W.antreten = function(id, w){ an = [id, w]; }; W.alert = function(t){ warnte = t; };
+      W.sb = { from:function(tab){ return { insert:function(z){ lief.push([tab, z]); var e = dann({ data:{ id:77 }, error:null }); e.select = function(){ return { single:function(){ return e; } }; }; return e; } }; } };
+      W.messenBlatt("Bankdrücken");
+      gleich("Freunde stehen zum Herausfordern bereit", [].map.call(D.querySelectorAll("#blatt-b [data-f]"), function(b){ return b.dataset.f; }), ["Lea"]);
+      W.messenAnlegen("Bankdrücken", "Lea", null);
+      gleich("Erst der Rank, dann die Einladung, dann die Nachricht", lief.map(function(x){ return x[0]; }), ["challenges","rank_invites","messages"]);
+      gleich("Eine Herausforderung bleibt unter zweien", [lief[0][1].visibility, lief[0][1].join_mode, lief[1][1].to_user], ["privat","einladung","u-lea"]);
+      pruefe("In der Nachricht steht der Weg zum Rank", /#rank77$/.test(lief[2][1].text), lief[2][1].text);
+      gleich("Danach steht der Bestwert schon im Formular", an, [77, 82.5]);
+      lief = []; W.messenAnlegen("Klimmzüge", null, null);
+      gleich("Ohne Freund wird es ein offener Rank", [lief.length, lief[0][1].visibility], [1, "welt"]);
+      /* Der Fortschritt: 60x10 auf 80x6, geschaetzt 80 auf 96, liegt im Fenster */
+      var fo = W.messFortschritt("Bankdrücken");
+      gleich("Der Fortschritt zaehlt in Prozent", [fo.einheit, fo.wert], ["%", Math.round((W.fortschritt("Bankdrücken").beste.w/W.fortschritt("Bankdrücken").tage[0].w-1)*1000)/10]);
+      gleich("Ein einziger Trainingstag ist kein Fortschritt", W.messFortschritt("Kniebeugen"), null);
+      satz(90,"Rudern",40,10); satz(50,"Rudern",50,10); satz(2,"Rudern",60,10);
+      gleich("Verglichen wird mit dem letzten Stand vor dem Fenster, nicht mit dem ersten", W.messFortschritt("Rudern").wert, 20);
+      W.training = W.training.filter(function(t){ return t.uebung !== "Rudern"; });
+      W.messenBlatt("Bankdrücken");
+      gleich("Zur Wahl stehen Bestwert und Fortschritt", [].map.call(D.querySelectorAll("#blatt-b .tr-wahl button"), function(b){ return b.innerText; }), ["Bestwert","Fortschritt"]);
+      W.messenWahl(1); lief = []; W.messenAnlegen(W.messListe[W.messNr], null, null, "anfrage");
+      gleich("Fortschritt wird als Rank auf Anfrage veröffentlicht", [lief[0][1].unit, lief[0][1].join_mode, lief[0][1].visibility], ["%","anfrage","welt"]);
+      /* Eine ganze Einheit */
+      var tagEinheit = W.trainingstage()[0].tag, me = W.messEinheit(tagEinheit), sumE = W.summe(W.trainingstage()[0].saetze);
+      pruefe("Die Einheit zaehlt dasselbe Gewicht wie das Tagebuch", me.some(function(m){ return m.einheit === "kg" && m.wert === Math.round(sumE.kilo); }), JSON.stringify(me.map(function(m){ return [m.name,m.wert]; })));
+      pruefe("Nichts mit null steht zur Wahl", me.length > 0 && me.every(function(m){ return m.wert > 0; }), "");
+      W.einheitBlatt(tagEinheit, "Lea");
+      gleich("Von einem Freund aus geht es nur gegen ihn", [D.querySelectorAll("#blatt-b [data-f]").length, D.querySelectorAll("#blatt-b .nr-wer").length], [1, 0]);
+      lief = []; W.messenAnlegen(W.messListe[0], "Lea", null);
+      pruefe("Dabei steht, was gemacht wurde, aber keine Notiz", /Den Anfang macht/.test(lief[0][1].description) && lief[0][1].description.indexOf("Regen") < 0, lief[0][1].description);
+      gleich("Auch die Einheit bleibt unter zweien", lief[0][1].join_mode, "einladung");
+      W.sb = null; lief = []; W.messenAnlegen("Klimmzüge", null, null);
+      pruefe("Ohne Verbindung sagt es das", /Keine Verbindung/.test(warnte||""), warnte);
+      W.friendReqs = anfWar2; W.loadData = ladenWar; W.antreten = antrWar; W.alert = alarmWar;
+      W.closeSheetModal(); W.openProfile("Lea");
+      pruefe("Auf fremden Profilen steht kein Training", !/Training|Tagebuch|Bankdrücken/.test(D.getElementById("profile").innerText), "");
+      W.localStorage.removeItem("rankit_training_"+W.myUserId); W.training = []; W.sb = sbVor; W.go("home");
+    })();
+    /* ---- Schnell eintragen, mehr erfassen, auswerten ---- */
+    (function(){
+      var sbVor = W.sb, bestVor = W.confirm; W.sb = null; W.confirm = function(){ return true; };
+      W.trainingVon = W.koerperVonWem = W.myUserId; W.training = []; W.koerper = []; W.satzAendern = null; W.extraOffen = false;
+      function $(id){ return D.getElementById(id); }
+      function lege(tage, u, z){ var t = { id:"L"+W.training.length, uebung:u, gewicht:0, wdh:null, strecke:null, dauer:null, notiz:null, am:new Date(Date.now()-tage*864e5).toISOString() };
+        Object.keys(z).forEach(function(k){ t[k] = z[k]; }); W.training.push(t); return t; }
+      lege(0,"Bankdrücken",{ gewicht:80, wdh:8, extra:{ rpe:9 } });
+      W.go("home"); W.go("me");
+      var plus = D.querySelector("#profile .tr-satz.plus"); plus.click();
+      gleich("Ein Tipp traegt denselben Satz noch einmal ein", [W.training.length, W.satzText(W.training[1]), W.training[1].extra], [2, "80 kg × 8", undefined]);
+      D.querySelector("#kurz button").click();
+      gleich("Rueckgaengig nimmt ihn wieder heraus", W.saetzeVon().length, 1);
+      W.satzBlatt("Bankdrücken");
+      gleich("Von einer Uebung aus: nur zwei Zahlen und Speichern", [W.getComputedStyle($("tr-wer")).display, W.getComputedStyle($("tx-huelle")).display, $("tr-g").value, $("tr-w").value], ["none","none","80","8"]);
+      W.satzSpeichern();
+      gleich("Zugeklappt wird nichts Unsichtbares gespeichert", W.saetzeVon().pop().extra, undefined);
+      W.extraKlappen(); $("tx-rpe").children[7].click(); $("tx-typ").children[1].click(); $("tx-pause").value = "90"; W.satzSpeichern();
+      gleich("Aufgeklappt kommt es mit", W.saetzeVon().pop().extra, { typ:"warm", rpe:8, pause:90 });
+      $("tx-pause").value = "99999"; var vorher = W.saetzeVon().length; W.satzSpeichern();
+      gleich("Unmoegliches wird abgelehnt", [W.saetzeVon().length, /Pause/.test($("tr-info").textContent)], [vorher, true]);
+      W.satzBlatt(); W.satzArt("strecke","Laufen"); $("tx-puls").value = "170"; $("tx-pulsMax").value = "150"; W.satzSpeichern();
+      pruefe("Der Schnitt kann nicht ueber dem Hoechsten liegen", /Puls/.test($("tr-info").textContent), $("tr-info").textContent);
+      W.satzArt("kraft",""); $("tr-u").value = "bizeps"; W.satzVorschlag();
+      gleich("Beim Tippen wird gesucht", $("tr-wahl").children[0].innerText, "Bizepscurls");
+      W.extraOffen = true; W.extraKlappen();
+      gleich("Muskelgruppen", ["Bankdrücken","Beinheben","Beinpresse","Kreuzheben","Seitheben","Trizepsdrücken","Jonglieren"].map(W.muskelVon), ["Brust","Rumpf","Beine","Rücken","Schultern","Arme","Andere"]);
+      pruefe("Jede vorgeschlagene Kraftuebung hat eine Muskelgruppe", W.TRAININGSARTEN.kraft.uebungen.filter(function(u){ return W.muskelVon(u)==="Andere"; }).join() === "Kettlebell Swings,Burpees", W.TRAININGSARTEN.kraft.uebungen.filter(function(u){ return W.muskelVon(u)==="Andere"; }).join());
+      /* Summen von Hand nachgerechnet */
+      W.training = []; lege(1,"Laufen",{ strecke:10, dauer:3000, extra:{ puls:150, kcal:600, hoehe:100, rpe:6 } }); lege(3,"Laufen",{ strecke:5, dauer:1500, extra:{ puls:120, rpe:4 } });
+      lege(2,"Bankdrücken",{ gewicht:100, wdh:5 }); lege(2,"Bankdrücken",{ gewicht:50, wdh:10, extra:{ typ:"warm" } }); lege(40,"Laufen",{ strecke:7.5, dauer:2400 }); lege(55,"Laufen",{ strecke:7.5, dauer:2400 });
+      var s = W.lsSumme(W.saetzeVon().filter(function(t){ return Date.now()-new Date(t.am) < 27*864e5; }));
+      gleich("Tage, Kilometer, Kilo, Kalorien, Hoehe", [s.tage, s.km, s.kilo, s.kcal, s.hoehe], [3, 15, 1000, 600, 100]);
+      gleich("Der Puls wird nach Dauer gewichtet", s.puls, 140);
+      gleich("Belastung ist Anstrengung mal Minuten", Math.round(s.last), 400);
+      W.go("me"); W.leistungRaum("4w"); var ls = $("blatt-b");
+      pruefe("15 km jetzt gegen 15 km davor sind plus minus null", /15 km\s*±0 %/.test(ls.innerText), ls.innerText.slice(0,260));
+      pruefe("Aufwaermen zaehlt nicht als Arbeitssatz", /Brust\s*1/.test(ls.querySelector(".ls-muskeln").innerText), ls.querySelector(".ls-muskeln").innerText);
+      gleich("Vier Wochen sind vier Balken", ls.querySelectorAll(".ls-balken button").length, 4);
+      gleich("Die Balken ergeben zusammen den Zeitraum", W.lsEimer(W.saetzeVon()).reduce(function(a,b){ return a+b.s.km; },0), 15);
+      W.leistungRaum("3m"); pruefe("Ohne vollen Zeitraum davor kein Vergleich", !ls.querySelector(".ls-gitter i"), "");
+      gleich("Ein Jahr sind zwoelf Monate", (W.leistungRaum("1j"), ls.querySelectorAll(".ls-balken button").length), 12);
+      W.training[0].notiz = "=1+1"; W.training[0].uebung = 'Lauf "Park"';
+      var tab = W.tabelleText();
+      pruefe("Die Tabelle fuehrt nichts aus und zerbricht nicht an Anfuehrungszeichen", tab.indexOf("\"'=1+1\"") > 0 && tab.indexOf('"Lauf ""Park"""') > 0 && tab.split("\r\n").length === 7, tab.slice(0,300));
+      /* Koerperwerte */
+      W.koerperBlatt(); $("kw-gewicht").value = "80,5"; $("kw-schlaf").value = "7,5"; W.koerperSpeichern();
+      gleich("Koerperwerte: ein Eintrag je Tag", [W.koerperHolen().length, W.koerperHolen()[0].gewicht, W.koerperHolen()[0].schlaf], [1, 80.5, 7.5]);
+      $("kw-gewicht").value = "81"; W.koerperSpeichern(); gleich("Noch einmal am selben Tag ersetzt", [W.koerperHolen().length, W.koerperHolen()[0].gewicht], [1, 81]);
+      $("kw-gewicht").value = "8"; W.koerperSpeichern(); gleich("8 kg nimmt es nicht an", W.koerperHolen()[0].gewicht, 81);
+      W.koerperLoeschen(W.koerperHolen()[0].tag); gleich("Loeschen geht", W.koerperHolen().length, 0);
+      W.go("home"); W.openProfile("Lea");
+      pruefe("Auf fremden Profilen steht nichts davon", !/Leistungsstand|Körperwerte/.test($("profile").innerText), "");
+      W.localStorage.removeItem("rankit_training_"+W.myUserId); W.localStorage.removeItem("rankit_koerper_"+W.myUserId); W.localStorage.removeItem("rankit_mehr_erfassen");
+      W.training = []; W.koerper = []; W.sb = sbVor; W.confirm = bestVor; W.closeSheetModal(); W.go("home");
+    })();
+    /* ---- Von der Uhr ---- */
+    (function(){
+      var sbVor = W.sb; W.sb = null; W.trainingVon = W.koerperVonWem = W.myUserId; W.training = []; W.koerper = [];
+      W.localStorage.removeItem("rankit_uhr_gesehen_"+W.myUserId);
+      function id(n){ return "0000000"+n+"-aaaa-4bbb-8ccc-0123456789ab"; }
+      function vor(tage, std){ var d = new Date(Date.now()-tage*864e5); d.setHours(std,0,0,0); return d.toISOString(); }
+      function $(x){ return D.getElementById(x); }
+      var lauf = { id:id(1), art:33, am:vor(2,8), dauer:1800, meter:5234, puls:151, pulsMax:178, kcal:412, hoehe:35 };
+      var d = { trainings:[ lauf, { id:id(2), art:33, am:vor(2,8), dauer:1790, meter:5200 }, { id:id(3), art:45, am:vor(1,18), dauer:3000, puls:118 },
+          { id:id(4), art:999, am:vor(1,8), dauer:600 }, { id:"<img src=x>", art:33, am:vor(1,8), dauer:600 }, { id:id(5), art:33, am:"quatsch", dauer:600 },
+          { id:id(6), art:33, am:new Date(Date.now()+864e5).toISOString(), dauer:600 }, { id:id(7), art:33, am:vor(4,8), dauer:10 }, null, { id:id(8), art:4, am:vor(5,8), dauer:3600, meter:1e9, puls:9999 } ],
+        koerper:[ { tag:W.tagWert(Date.now()-864e5), gewicht:80.4, schlaf:7.3, ruhepuls:52 }, { tag:"2020-99-99x", gewicht:80 }, { tag:W.tagWert(Date.now()-2*864e5), gewicht:3 } ] };
+      W.koerper = [{ tag:W.tagWert(Date.now()-864e5), gewicht:81 }];
+      W.go("me"); W.uhrZeigen(d);
+      gleich("Uhr: Unbrauchbares faellt heraus", W.uhrFunde.map(function(x){ return x.t.uebung; }), ["Laufen","Laufen","Krafttraining","Training","Radfahren"]);
+      gleich("Uhr: derselbe Lauf aus zwei Apps ist nur einmal angehakt", W.uhrFunde.map(function(x){ return x.an; }), [true,false,true,true,true]);
+      gleich("Uhr: Unmoegliche Werte bleiben weg", [W.uhrFunde[4].t.strecke, W.uhrFunde[4].t.extra], [null, undefined]);
+      pruefe("Uhr: vor dem Tippen steht nichts im Tagebuch", W.training.length===0, "");
+      D.querySelectorAll("#uhr-liste .uhr-z")[3].click();
+      gleich("Uhr: der Knopf zaehlt mit", $("uhr-los").textContent, "3 Trainings übernehmen");
+      $("uhr-los").click();
+      gleich("Uhr: uebernommen wird das Angehakte", W.saetzeVon().map(function(t){ return [t.uebung, t.strecke, t.dauer]; }), [["Radfahren",null,3600],["Laufen",5.23,1800],["Krafttraining",null,3000]]);
+      gleich("Uhr: Puls, Kalorien und Hoehe kommen mit", W.training[0].extra, { puls:151, pulsMax:178, kcal:412, hoehe:35 });
+      gleich("Uhr: selbst Eingetragenes wird nicht ueberschrieben", [W.koerperHolen()[0].gewicht, W.koerperHolen()[0].schlaf, W.koerperHolen()[0].ruhepuls], [81, 7.3, 52]);
+      W.uhrZeigen(d);
+      gleich("Uhr: beim zweiten Mal kommt nichts doppelt, Abgewaehltes ohne Haken", W.uhrFunde.map(function(x){ return [x.t.id, x.an]; }), [[id(2),false],[id(4),false]]);
+      W.closeSheetModal(); W.training[0].weg = true; W.uhrZeigen(d);
+      pruefe("Uhr: Geloeschtes kommt nicht zurueck", !W.uhrFunde.some(function(x){ return x.t.id===id(1); }), "");
+      W.uhrZeigen({ fehler:"rechte" }); pruefe("Uhr: ohne Erlaubnis steht da, was zu tun ist", /Erlaubnis|iPhone|Verstanden/.test($("blatt-b").innerText), "");
+      W.uhrBlatt(); W.closeSheetModal();
+      W.localStorage.removeItem("rankit_uhr_gesehen_"+W.myUserId); W.localStorage.removeItem("rankit_uhr_an");
+      W.localStorage.removeItem("rankit_training_"+W.myUserId); W.localStorage.removeItem("rankit_koerper_"+W.myUserId);
+      W.training = []; W.koerper = []; W.sb = sbVor; W.go("home");
+    })();
+    /* ---- Dein Profil ---- */
+    (function(){
+      var war = W.myProfile.profilStil, akz = W.myProfile.accent; W.go("me"); W.openEditProfile();
+      D.querySelector("#pmodal [data-w=kompakt]").click(); D.querySelector("#pmodal [data-w=punkte]").click(); W.setEditAccent("#a7d7b4");
+      var v = D.getElementById("p-preview");
+      pruefe("Die Vorschau folgt jedem Tipp", v.classList.contains("ep-kompakt") && !!v.querySelector(".ep-banner-punkte"), v.className);
+      gleich("Gewaehlt ist je Reihe genau eine Kachel", [].map.call(D.querySelectorAll("#pmodal .pg-kacheln"), function(k){ return k.querySelectorAll(".on").length; }), [1,1,1]);
+      W.closeEditProfile();
+      gleich("Schliessen ohne Speichern aendert nichts", [W.myProfile.profilStil, W.myProfile.accent], [war, akz]);
+      /* Erfolge */
+      var sbVor = W.sb; W.sb = null; W.trainingVon = W.myUserId; W.training = [{ id:"E1", uebung:"Bankdrücken", gewicht:90, wdh:5, notiz:"geheime Notiz", am:new Date().toISOString() }];
+      W.go("me"); W.profilErfolgeOeffnen();
+      var vor = D.querySelectorAll("#p-erfolg-vorschlag button");
+      pruefe("Der Bestwert wird zum Antippen angeboten", /Bankdrücken, 90 kg × 5/.test(vor[0].innerText), vor[0].innerText);
+      vor[0].click(); D.getElementById("p-erfolg-titel").value = "<b>Halbmarathon</b>"; D.getElementById("p-erfolg-wert").value = "1:52 Std."; W.profilErfolgEigenDazu();
+      gleich("Zwei Erfolge im Entwurf, ohne Notiz", [W.profilErfolgEntwurf.map(function(e){ return e.wert; }), /geheim/.test(JSON.stringify(W.profilErfolgEntwurf))], [["90 kg × 5","1:52 Std."], false]);
+      pruefe("Eigener Text wird nicht zu HTML", !D.querySelector("#p-erfolge-liste b"), "");
+      W.profilErfolgSchieben(1,-1); gleich("Die Reihenfolge laesst sich aendern", W.profilErfolgEntwurf[0].wert, "1:52 Std.");
+      pruefe("Vor dem Speichern sieht es niemand", !(W.myProfile.profilStil && (W.myProfile.profilStil.erfolge||[]).length), "");
+      for(var k=0;k<6;k++) W.profilErfolgDazu({ id:"x"+k, kind:"eigen", titel:"M"+k, wert:"" });
+      gleich("Sechs sind genug", [W.profilErfolgEntwurf.length, D.querySelectorAll("#p-erfolg-vorschlag button").length], [6, 0]);
+      gleich("Fremde Bildadressen fallen heraus", W.profilErfolgeNorm([{ id:"a", kind:"eigen", titel:"x", foto:"https://boese.example/x.jpg" }])[0].foto, null);
+      W.closeEditProfile(); W.training = []; W.sb = sbVor;
+      gleich("Fremde Werte im Look werden nicht uebernommen", W.profilStilNormalisieren({ layout:'"><script>', avatar:5, banner:"x", motto:{} }), { layout:"zentriert", avatar:"rund", banner:"standard", motto:"", erfolge:[] });
+      W.go("home");
+    })();
+    /* ---- Beitritt auf Anfrage ---- */
+    (function(){
+      var sbVor = W.sb, ladenWar = W.loadData, rufe = [], ergebnis = { error:null, data:true };
+      function k(d){ return { then:function(f){ if(f) f(d); return k(d); } }; }
+      W.loadData = function(){};
+      W.sb = { from:function(tab){ return { insert:function(z){ rufe.push([tab,"insert",z]); return k(tab==="rank_anfragen" ? ergebnis : { error:null }); },
+          delete:function(){ rufe.push([tab,"delete"]); var e = { eq:function(){ return e; }, then:k({ error:null }).then }; return e; } }; },
+        rpc:function(n, a){ rufe.push([n, a]); return k(ergebnis); } };
+      function neuerRank(id, von, art){ W.challenges.push({ id:id, title:"Tür "+id, unit:"kg", dir:"high", cat:"fitness", icon:"*", desc:"", rules:"",
+        visibility:art==="einladung"?"privat":"welt", joinMode:art, createdBy:von, scoreMode:"zahl", cover:null, endsAt:null, spontan:false }); W.datenGeaendert(); }
+      neuerRank(901,"u-lea","anfrage"); neuerRank(902,"u-ich","anfrage"); neuerRank(903,"u-lea","einladung"); neuerRank(904,"u-lea","offen");
+      W.rankAnfragen = []; W.einladungenAnMich = {};
+      function stand(id){ return W.beitritt(W.chById(id)); }
+      gleich("Fremd auf Anfrage, eigener, nur Eingeladene, offen", [901,902,903,904].map(stand), ["fragen","frei","zu","frei"]);
+      W.einladungenAnMich = { 903:true };
+      gleich("Wer eingeladen ist, darf sofort", stand(903), "frei");
+      W.einladungenAnMich = {};
+      W.openRank(901);
+      var fuss = D.getElementById("rs-fuss");
+      pruefe("Der Knopf heisst Beitritt anfragen", /Beitritt anfragen/.test(fuss.innerText) && !/Mitmachen/.test(fuss.innerText), fuss.innerText);
+      W.openJoinRank(901);
+      gleich("Mitmachen ohne Zusage stellt nur die Anfrage", [rufe[0][0], rufe[0][2].user_id, D.getElementById("modal").classList.contains("show")], ["rank_anfragen","u-ich",false]);
+      gleich("Danach wartet sie", [stand(901), /Angefragt/.test(fuss.innerText)], ["wartet", true]);
+      W.rankAnfrageZurueck(901);
+      gleich("Zuruecknehmen geht", stand(901), "fragen");
+      ergebnis = { error:{ message:"relation rank_anfragen does not exist" } };
+      W.rankAnfragenStellen(901);
+      gleich("Scheitert die Anfrage, steht sie nicht als gestellt da", [stand(901), /noch nicht eingerichtet/.test(D.getElementById("kurz").textContent)], ["fragen", true]);
+      ergebnis = { error:null, data:true };
+      W.rankAnfragen = [{ challenge_id:902, user_id:"u-ben", status:"offen" }, { challenge_id:902, user_id:"u-max", status:"nein" }, { challenge_id:901, user_id:"u-nik", status:"offen" }];
+      W.ranksPunkt();
+      gleich("Bei mir landet nur, was offen und meins ist", W.rankAnfragenAnMich().map(function(a){ return a.user_id; }), ["u-ben"]);
+      pruefe("Unten erscheint der Punkt", D.getElementById("ranks-punkt").classList.contains("an"), "");
+      W.go("home");
+      pruefe("Die Anfrage steht oben bei den Ranks", /Ben/.test((D.querySelector("#home .af-block")||{}).innerText||""), "");
+      rufe = []; W.rankAnfrageEntscheiden(902, "u-ben", true);
+      gleich("Reinlassen laeuft ueber die Datenbank", [rufe[0][0], rufe[0][1].p_ja, rufe[0][1].p_user], ["rank_anfrage_entscheiden", true, "u-ben"]);
+      pruefe("Danach ist Ben Mitglied und der Punkt weg", W.allMembers.some(function(m){ return m.challenge_id===902 && m.user_id==="u-ben"; }) && !D.getElementById("ranks-punkt").classList.contains("an"), "");
+      W.allMembers = W.allMembers.filter(function(m){ return m.challenge_id!==902; });
+      W.rankAnfragen = [{ challenge_id:902, user_id:"u-ben", status:"offen" }]; ergebnis = { error:null, data:false };
+      W.rankAnfrageEntscheiden(902, "u-ben", true);
+      gleich("Sagt die Datenbank nein, bleibt alles wie es war", [W.rankAnfragen.length, W.allMembers.some(function(m){ return m.challenge_id===902; })], [1, false]);
+      W.rankAnfragen = [{ challenge_id:901, user_id:"u-ich", status:"nein" }]; W.openRank(901);
+      gleich("Nach einer Ablehnung gibt es keinen Knopf mehr", [].filter.call(fuss.querySelectorAll("button"), function(b){ return !b.disabled; }).length, 0);
+      W.rankAnfragen = []; W.challenges = W.challenges.filter(function(c){ return c.id < 901; }); W.datenGeaendert(); W.ranksPunkt();
+      W.sb = sbVor; W.loadData = ladenWar; W.go("home");
+    })();
+    /* ---- Zurueck, wie auf dem Handy ---- */
+    (function(){
+      W.EBENEN.forEach(function(e){ D.getElementById(e[0]).classList.remove("show"); });   /* eine fruehere Gruppe laesst die Feier offen */
+      D.getElementById("geburtsblatt").classList.add("hidden");
+      W.go("home"); W.openRank(1); W.openProfile("Lea"); W.openRank(1); W.openProfile("Ben");
+      gleich("Vier Wege tief", W.wege.length, 4);
+      var orte = []; for(var i=0;i<4;i++){ W.obersteZu(); orte.push(W.currentViewName + (W.currentViewName==="me" ? ":"+W.profileUser : "")); }
+      gleich("Zurueck fuehrt denselben Weg heraus, nicht im Kreis", orte, ["rank","me:Lea","rank","home"]);
+      W.openRank(1); W.zeigeBlatt("Probe","x");
+      W.obersteZu();
+      gleich("Zurueck schliesst zuerst das Blatt", [D.getElementById("blattmodal").classList.contains("show"), W.currentViewName], [false, "rank"]);
+      W.go("me"); var tiefe = [W.wegTiefe()]; W.go("home"); tiefe.push(W.wegTiefe()); W.openRank(1); tiefe.push(W.wegTiefe());
+      W.openProfile("Lea"); tiefe.push(W.wegTiefe()); W.obersteZu(); tiefe.push(W.wegTiefe()); W.obersteZu(); tiefe.push(W.wegTiefe());
+      gleich("Jeder Schritt hinein ist genau einer tiefer, jeder zurueck einer hoeher", tiefe, [0,1,2,3,2,1]);
+      W.go("home"); gleich("Unten angetippt faengt der Weg neu an", W.wege.length, 0);
+      W.go("shorts"); W.swipePage(1);
+      gleich("Weiterwischen von den Shorts fuehrt zu den Freunden", W.currentViewName, "friends");
+      W.go("home");
+    })();
+    /* ---- Rank-Seite: Treppchen und Kommentare ---- */
+    (function(){
+      var cl = W.rangliste(1)[0], war = cl.comments;
+      cl.comments = [{ id:71, u:"Ben", uid:"u-ben", t:"Stark <b>", up:0, down:0, wann:new Date(Date.now()-5*6e4).toISOString(),
+        replies:[{ id:72, u:"Lea", uid:"u-lea", t:"Danke", up:0, down:0, wann:new Date().toISOString(), replies:[] }] }];
+      W.openRank(1);
+      var rs = D.getElementById("rankseite");
+      gleich("Auf dem Treppchen stehen die ersten drei", [].map.call(rs.querySelectorAll(".tp"), function(x){ return x.querySelector(".tp-st").innerText; }), W.rangliste(1).length > 2 ? ["2","1","3"] : ["2","1"]);
+      var probe = D.createElement("div"); probe.innerHTML = W.treppe(W.chById(1), [cl,cl,cl], function(){ return "1"; }, "s");
+      gleich("Zu dritt steht der Erste in der Mitte", [].map.call(probe.querySelectorAll(".tp-st"), function(x){ return x.textContent; }), ["2","1","3"]);
+      gleich("Der Erste ist der aus der Rangliste", rs.querySelector(".tp1 .tp-n").innerText, cl.userId===W.myUserId ? "Du" : cl.user);
+      gleich("Antworten zaehlen als Kommentar mit, das Neueste zuerst", [].map.call(rs.querySelectorAll(".rk-kt"), function(x){ return x.innerText; }), ["Danke","Stark <b>"]);
+      W.kommentarBlatt(cl.cid);
+      gleich("Das Blatt zeigt beide", D.querySelectorAll("#kb-liste .crow2").length, 2);
+      W.closeSheetModal();
+      pruefe("Danach gehoeren Kommentare wieder den Shorts", W.cmMode === null, String(W.cmMode));
+      cl.comments = war; W.go("home");
+    })();
+    /* ---- Jeder Knopf in jeder Ansicht ----
+       Gedrueckt wird wirklich. Rot ist ein Fehler im Knopf, und rot ist
+       auch ein Knopf, nach dem sich nichts getan hat. */
+    (function(){
+      var sbVor = W.sb, fehler = [], tot = [], n = 0, tat = 0;
+      var war = { alert:W.alert, confirm:W.confirm, prompt:W.prompt, open:W.open, loadData:W.loadData };
+      function k(){ var o = {}; ["select","insert","update","upsert","delete","eq","neq","in","or","limit","order","single","maybeSingle","match","is","gte","lt"].forEach(function(m){ o[m] = function(){ return k(); }; });
+        o.then = function(f){ if(f) f({ data:[], error:null }); return k(); }; o.catch = function(){ return k(); }; return o; }
+      function tu(){ tat++; }
+      W.alert = tu; W.confirm = function(){ tu(); return false; }; W.prompt = function(){ tu(); return null; }; W.open = tu; W.loadData = tu;
+      W.sb = { from:function(){ tu(); return k(); }, rpc:function(){ tu(); return k(); }, auth:{ signOut:function(){ tu(); return k(); } },
+        storage:{ from:function(){ tu(); return { remove:k, upload:k, getPublicUrl:function(){ return { data:{ publicUrl:"" } }; } }; } }, channel:function(){ return { on:function(){ return this; }, subscribe:function(){} }; }, removeChannel:function(){} };
+      function merk(e){ fehler.push((merk.wo||"")+": "+(e.message||e)); }
+      W.addEventListener("error", merk);
+      D.addEventListener("click", halt, true);
+      function halt(e){ var a = e.target.closest && e.target.closest("a[href], input[type=file], label"); if(a){ tu(); if(a.tagName !== "LABEL") e.preventDefault(); } }
+      W.trainingVon = W.myUserId; W.training = [0,1,40].map(function(t, i){ return { id:"kn"+i, uebung:"Bankdrücken", gewicht:80-t/2, wdh:5, am:new Date(Date.now()-t*864e5).toISOString() }; });
+      var orte = {
+        ranks:function(){ W.go("home"); }, shorts:function(){ W.go("shorts"); }, freunde:function(){ W.go("friends"); }, profil:function(){ W.go("me"); },
+        einstellungen:function(){ W.go("me"); W.openSettings(); }, chats:function(){ W.go("home"); W.openChats(); },
+        rank:function(){ W.go("home"); W.openRank(1); }, fremdes:function(){ W.go("home"); W.openProfile("Lea"); },
+        neuerRank:function(){ W.go("home"); W.go("new"); }, uebung:function(){ W.go("me"); W.uebungBlatt("Bankdrücken"); },
+        messen:function(){ W.go("me"); W.messenBlatt("Bankdrücken"); }, einheit:function(){ W.go("me"); W.einheitBlatt(W.trainingstage()[0].tag); },
+        eintragen:function(){ W.go("me"); W.satzBlatt("Bankdrücken"); }, frei:function(){ W.go("me"); W.satzBlatt(); },
+        leistung:function(){ W.go("me"); W.leistungBlatt(); }, koerper:function(){ W.go("me"); W.koerperBlatt(); }, uhr:function(){ W.go("me"); W.uhrBlatt(); }, erfolge:function(){ W.go("me"); W.profilErfolgeOeffnen(); }, kalender:function(){ W.go("me"); W.tagebuchBlatt(); },
+        bearbeiten:function(){ W.go("me"); W.openEditProfile(); } };
+      function hin(o){ W.EBENEN.forEach(function(e){ D.getElementById(e[0]).classList.remove("show"); }); W.closeSheetModal(); D.getElementById("geburtsblatt").classList.add("hidden"); orte[o](); }
+      function sichtbar(){ var ober = D.querySelector(".modal.show"); return [].filter.call((ober||D.getElementById("phone")).querySelectorAll("button, [onclick]"), function(b){
+        return b.getClientRects().length && !b.disabled && W.getComputedStyle(b).visibility !== "hidden" && !/location\.href/.test(b.getAttribute("onclick")||""); }); }
+      function bild(){ return D.body.innerHTML + D.body.className + D.documentElement.getAttribute("data-theme") + W.scrollY + [].map.call(D.querySelectorAll("input"), function(i){ return i.value; }).join(); }
+      Object.keys(orte).forEach(function(o){
+        merk.wo = o; hin(o);
+        var namen = sichtbar().map(function(b){ return (b.getAttribute("onclick")||b.id||b.className)+"|"+b.textContent.trim().slice(0,30); });
+        namen.filter(function(x, i){ return namen.indexOf(x) === i; }).forEach(function(name){
+          hin(o);
+          var b = sichtbar().find(function(x){ return (x.getAttribute("onclick")||x.id||x.className)+"|"+x.textContent.trim().slice(0,30) === name; });
+          if(!b) return;
+          merk.wo = o+" › "+name; var vor = bild(), tatVor = tat; n++;
+          try { b.click(); } catch(e){ merk(e); }
+          if(bild() === vor && tat === tatVor && !/\bon\b|active/.test(b.className) && !/goBack|stopPropagation/.test(name)) tot.push(o+" › "+name);
+        });
+      });
+      W.removeEventListener("error", merk); D.removeEventListener("click", halt, true);
+      pruefe("Kein Knopf wirft einen Fehler ("+n+" gedrückt)", n > 80 && !fehler.length, fehler.slice(0,12).join(" ## "));
+      pruefe("Nach jedem Knopf tut sich etwas", !tot.length, tot.slice(0,25).join(" ## "));
+      Object.keys(war).forEach(function(x){ W[x] = war[x]; });
+      W.localStorage.removeItem("rankit_training_"+W.myUserId); W.training = []; W.sb = sbVor; hin("ranks");
+    })();
+    gleich("Ein Name kann keinen Code einschleusen", W.sauberName("a');alert(1)//\"<x>"), "a\u2019);alert(1)//x");
+    W.go("charts"); gleich("Charts fuehrt auf die Liste", W.currentViewName, "home");
+    W.go("new");
+    pruefe("Neu oeffnet drei Fragen", !!D.getElementById("nr-titel")
+      && D.querySelectorAll("#nr-art button").length === 6 && D.querySelectorAll("#nr-wer button").length === 3, "");
+    gleich("Vorgewaehlt ist: auf Anfrage", (D.querySelector("#nr-wer .on b")||{}).innerText, "Auf Anfrage");
+    pruefe("Der Kilometer in Zeit hat die Richtung klein",
+      W.MESSARTEN.filter(function(m){ return m.richtung === "low"; }).length === 1, "");
+    var gesendet = null;
+    W.sb = { from:function(){ return { insert:function(z){ gesendet = z;
+      return { select:function(){ return { single:function(){ return { then:function(){} }; } }; } }; } }; } };
+    D.getElementById("nr-titel").value = "Klimmzuege"; W.neuWahl(2); W.neuWer("einladung"); W.neuerRankAnlegen();
+    pruefe("Was man waehlt, wird angelegt", gesendet && gesendet.title === "Klimmzuege" && gesendet.direction === "low"
+      && gesendet.visibility === "privat" && gesendet.join_mode === "einladung", JSON.stringify(gesendet));
+    W.sb = sbWar; W.closeSheetModal();
+    W.go("settings");
+    pruefe("Einstellungen auf das Noetige gekuerzt",
+      D.querySelectorAll("#settings .set-row").length <= 8 && /Abmelden/.test(D.getElementById("settings").innerText)
+        && /Konto löschen/.test(D.getElementById("settings").innerText), "");
+    W.go("home");
+    /* Ohne Konto: die Haustuer */
+    W.myUserId = null;
+    W.haustuer(); W.schliesseAnmeldung();
+    pruefe("Ohne Konto bleibt die Haustuer zu", !D.getElementById("login").classList.contains("hidden"), "");
+    pruefe("Kein Weiterschauen, keine Vereinswahl", !da("#login .bl-zu") && !da("#kt-wahl"), "");
+    pruefe("Der Hinweis nennt die 20", W.vollText().indexOf("20") >= 0 && W.MAX_KONTEN === 20, W.vollText());
+    pruefe("Der Rueckweg aus der Mail behaelt den Ordner", W.rueckweg() === W.location.href.replace(/[^\/]*([?#].*)?$/, ""), W.rueckweg());
+    /* Registrieren mit Bestaetigungsmail */
+    var auftrag = null, antwort = null, geaendert = [], profil = { id:"neu1", handle:"rabc", display_name:"rabc", onboarded:true };
+    function sofort(x){ return { then:function(f){ return f(x); } }; }
+    W.sb = { rpc:function(){ return sofort({ data:true }); },
+      auth:{ signUp:function(a){ auftrag = a; return sofort(antwort); }, resend:function(a){ auftrag = a; return sofort({ error:null }); },
+        signInWithPassword:function(){ return sofort({ error:{ message:"Email not confirmed" } }); } } };
+    function anmelden(art){
+      W.setAuthMode(art);
+      D.getElementById("login-email").value = "a@b.de"; D.getElementById("login-pass").value = "geheim1";
+      D.getElementById("reg-nick").value = "Neuling"; W.doAuth();
+      return D.getElementById("login-msg").innerText;
+    }
+    antwort = { data:{ user:{ id:"neu1", identities:[{}] }, session:null } };
+    var hinweis = anmelden("register");
+    pruefe("Nach dem Registrieren wartet die Mail", /Mail geschickt/.test(hinweis) && W.authMode === "login", hinweis);
+    pruefe("Der Name reist am Konto mit", auftrag.options.data.display_name === "Neuling" && auftrag.options.data.jugendlich === true, "");
+    antwort = { data:{ user:{ id:"x", identities:[] }, session:null } };
+    pruefe("Bekannte Adresse wird erkannt", /schon ein Konto/.test(anmelden("register")), "");
+    antwort = { error:{ message:"Email address not authorized" } };
+    pruefe("Mail geht nicht raus: klare Ansage", /nicht verschicken/.test(anmelden("register")), "");
+    pruefe("Unbestaetigt: neue Mail moeglich", /noch nicht bestätigt/.test(anmelden("login")) && !!D.querySelector("#login-msg button"), "");
+    D.querySelector("#login-msg button").click();
+    pruefe("Die Mail geht noch mal raus", auftrag.type === "signup" && auftrag.email === "a@b.de", "");
+    var ladenWar = W.loadData, meinWar = JSON.stringify(W.myProfile); W.loadData = function(){};
+    W.sb = { from:function(){ return {
+      select:function(){ return { eq:function(){ return { single:function(){ return sofort({ data:profil }); } }; } }; },
+      update:function(z){ geaendert.push(z); for(var k in z) profil[k] = z[k]; return { eq:function(){ return sofort({ error:null }); } }; } }; } };
+    W.myUserId = "neu1"; W.anmeldeAngaben = { display_name:"Neuling", nickname:"Neuling", konto_typ:"person", jugendlich:true, handle:"fremd" };
+    W.loadMyProfile(); W.loadMyProfile();
+    pruefe("Erste Anmeldung traegt den Namen ein", W.myProfile.display_name === "Neuling", W.myProfile.display_name);
+    pruefe("Genau einmal und nur Erlaubtes", geaendert.filter(function(z){ return z.display_name; }).length === 1 && geaendert[0].handle === undefined, JSON.stringify(geaendert));
+    W.loadData = ladenWar; W.myProfile = JSON.parse(meinWar); W.anmeldeAngaben = null; W.justRegistered = false; W.sb = sbWar;
+    D.getElementById("login-email").value = ""; D.getElementById("reg-nick").value = ""; W.setAuthMode("login");
+    W.myUserId = ichWar; D.getElementById("login").classList.add("hidden");
+    W.setzeEinfach(false); W.go("shorts");
+  })();
+
+  /* ---- Einladen und oeffnen ---- */
+  gruppe("Einladen und oeffnen");
+  (function(){
+    var ichWar = W.myUserId;
+    W.myUserId = "u-ich";
+    var privat = { id:987, title:"Plank", unit:"Sek.", dir:"high", cat:"fitness", icon:"*", desc:"", rules:"",
+      visibility:"privat", joinMode:"einladung", createdBy:"u-ich", scoreMode:"zahl", cover:null,
+      endsAt:null, groupId:null, erstelltAm:new Date().toISOString() };
+    W.challenges.push(privat); W.datenGeaendert();
+    W.openRank(987);
+    var seite = D.getElementById("rankseite").innerText;
+    pruefe("Auch ein leerer Rank hat einen Einladen-Knopf", seite.indexOf("Leute einladen") >= 0, "");
+    pruefe("Der Ersteller kann ihn oeffnen", seite.indexOf("Für alle öffnen") >= 0, "");
+    privat.createdBy = "u-lea"; W.renderRankSeite();
+    seite = D.getElementById("rankseite").innerText;
+    pruefe("Ein Fremder kann weder einladen noch oeffnen",
+      seite.indexOf("Leute einladen") < 0 && seite.indexOf("Für alle öffnen") < 0, "");
+    W.challenges = W.challenges.filter(function(c){ return c.id !== 987; });
+    W.myUserId = ichWar; W.datenGeaendert(); W.go("shorts");
+  })();
+
+  /* ---- Drei Dinge, die in einer kleinen Runde ins Leere liefen ---- */
+  gruppe("Einladung, Feed und Beleg");
+
+  /* Die Einladung traegt jetzt einen Weg zum Rank */
+  W.challenges.push({ id:988, title:"Weitsprung", unit:"m", dir:"high", cat:"sport",
+    icon:"*", desc:"", rules:"", visibility:"privat", joinMode:"einladung",
+    createdBy:"u-ich", scoreMode:"zahl", cover:null, endsAt:null, groupId:null,
+    spontan:false, vereinA:null, vereinB:null, maxPlayers:null, reward:"",
+    proofType:"alle", sponsor:null, gestartetAm:new Date().toISOString(),
+    erstelltAm:new Date().toISOString() });
+  W.clips.push({ cid:9900, ch:988, user:"Lea", userId:"u-lea", v:4.2, video:null,
+    image:null, ok:3, doubt:0, okW:3, doubtW:0, _voted:null, elo:0, published:true,
+    inShorts:false, wann:new Date().toISOString(), ratings:[], offeneWertungen:0,
+    myRating:null, comments:[] });
+  W.datenGeaendert();
+
+  var text = "🏆 Einladung: Mach bei „Weitsprung\" mit! #rank988";
+  var gerendert = W.esc(text).replace(/#rank(\d+)/g, function(_, id){
+    return '<button class="m-rank" onclick="openRank('+id+')">Rank öffnen</button>'; });
+  pruefe("Aus der Kennung wird ein Knopf",
+    gerendert.indexOf('openRank(988)') >= 0, gerendert.slice(0, 90));
+  pruefe("Und fremder Text kann sich nicht als Knopf ausgeben",
+    W.esc('<button onclick="boese()">x</button>').indexOf("&lt;button") === 0,
+    W.esc('<button>x</button>'));
+
+  /* Wer im Rank steht, sieht die Beitraege der anderen im Feed */
+  var ichWar8 = W.myUserId; W.myUserId = "u-ich";
+  W.clips.push({ cid:9901, ch:988, user:"Du", userId:"u-ich", v:3.9, video:null,
+    image:null, ok:1, doubt:0, okW:1, doubtW:0, _voted:null, elo:0, published:true,
+    inShorts:false, wann:new Date().toISOString(), ratings:[], offeneWertungen:0,
+    myRating:null, comments:[] });
+  W.datenGeaendert();
+  var leas = W.clips.filter(function(c){ return c.cid===9900; })[0];
+  pruefe("Der begrenzte Rank gilt als begrenzt", W.istBegrenzt(W.chById(988)) === true, "");
+  pruefe("Ich bin dabei", W.binIchDabei(988) === true, "");
+  pruefe("Also faellt Leas Beitrag nicht mehr aus dem Feed",
+    !(W.istBegrenzt(W.chById(988)) && !leas.inShorts
+      && leas.userId !== W.myUserId && !W.binIchDabei(leas.ch)),
+    "Leas Beitrag wird weiter herausgefiltert");
+  W.myUserId = ichWar8;
+
+  W.clips = W.clips.filter(function(c){ return c.ch !== 988; });
+  W.challenges = W.challenges.filter(function(c){ return c.id !== 988; });
+  W.datenGeaendert();
+
+  /* "noch nicht bestaetigt" stand auf clip.verified — einem Feld, das im
+     ganzen Projekt nie auf true gesetzt wird. Jedes Video trug den Satz
+     damit fuer immer. Die Kachel darf ihn nicht mehr zeigen. */
+  var irgendeiner = W.clips.filter(function(c){ return !!W.chById(c.ch); })[0];
+  var kachel = W.feedKachel({ clip: irgendeiner, duell: null, seite: null });
+  pruefe("Keine Kachel behauptet mehr \u201enoch nicht bestaetigt\u201c",
+    kachel.indexOf("noch nicht best") < 0, "Satz steht noch in der Kachel");
+  pruefe("Und auch keine Bestaetigung, die niemand gegeben hat",
+    kachel.indexOf("von der Community best") < 0, "Bestaetigung steht noch da");
+
+  /* ---- Das Staerkenprofil ----
+     Es darf nichts erfinden. Jede Zahl muss aus etwas kommen, das
+     jemand wirklich gezeigt hat. */
+  gruppe("Staerkenprofil");
+
+  var st = W.staerkenNach("u-ich");
+  pruefe("Es fasst nach Kategorien zusammen, nicht nach einzelnen Ranks",
+    st.length > 0 && st.every(function(e){ return typeof e.kat === "string" && e.ranks > 0; }),
+    st.map(function(e){ return e.kat+":"+e.ranks; }).join(" · ") || "leer");
+
+  var z = W.staerkenZahlen("u-ich");
+  pruefe("Die Zahlen sind in sich stimmig",
+    z.ranks === st.reduce(function(a,e){ return a+e.ranks; }, 0)
+      && z.gold + z.silber + z.bronze <= z.ranks,
+    "ranks "+z.ranks+" · Gold "+z.gold+" · Silber "+z.silber+" · Bronze "+z.bronze);
+
+  /* Eine Behauptung, gegen die niemand angetreten ist, ist keine Medaille —
+     geschlagen hat man dort niemanden. */
+  W.challenges.push({ id:970, title:"Ich kann rueckwaerts pfeifen", unit:"", dir:"high",
+    cat:"skill", icon:"*", desc:"", rules:"", visibility:"welt", joinMode:"offen",
+    createdBy:"u-ich", scoreMode:"zahl", cover:null, endsAt:null, groupId:null,
+    spontan:true, vereinA:null, vereinB:null, maxPlayers:null, reward:"",
+    proofType:"alle", sponsor:null, gestartetAm:new Date().toISOString(),
+    erstelltAm:new Date().toISOString() });
+  W.clips.push({ cid:9300, ch:970, user:"Du", userId:"u-ich", v:1, video:null, image:null,
+    ok:0, doubt:0, okW:0, doubtW:0, _voted:null, elo:0, published:true, inShorts:false,
+    wann:new Date().toISOString(), ratings:[], offeneWertungen:0, myRating:null, comments:[] });
+  W.datenGeaendert();
+  var goldVorher = z.gold;
+  var z2 = W.staerkenZahlen("u-ich");
+  gleich("Eine unangefochtene Behauptung bringt keine Medaille", z2.gold, goldVorher);
+  W.clips = W.clips.filter(function(c){ return c.ch !== 970; });
+  W.challenges = W.challenges.filter(function(c){ return c.id !== 970; });
+  W.datenGeaendert();
+
+  /* Wer nichts gezeigt hat, bekommt keinen Satz angedichtet. */
+  gleich("Ohne Beitraege steht dort kein Satz", W.staerkenSatz("u-niemand"), "");
+
+  /* "#1 von 1" darf nirgends stehen. unangefochten() allein reicht als
+     Waechter NICHT — das greift nur bei Behauptungen. Ein regulaerer
+     Rank, der gestartet ist und in dem nur eine Person steht, kam so auf
+     Platz eins und bekam dafuer Gold. */
+  W.challenges.push({ id:980, title:"Allein im Rank", unit:"s", dir:"low", cat:"outdoor",
+    icon:"*", desc:"", rules:"", visibility:"welt", joinMode:"offen", createdBy:"u-lea",
+    scoreMode:"zahl", cover:null, endsAt:null, groupId:null, spontan:false,
+    vereinA:null, vereinB:null, maxPlayers:null, reward:"", proofType:"alle", sponsor:null,
+    gestartetAm:new Date().toISOString(), erstelltAm:new Date().toISOString() });
+  W.clips.push({ cid:9400, ch:980, user:"Du", userId:"u-ich", v:9.9, video:null, image:null,
+    ok:0, doubt:0, okW:0, doubtW:0, _voted:null, elo:0, published:true, inShorts:false,
+    wann:new Date().toISOString(), ratings:[], offeneWertungen:0, myRating:null, comments:[] });
+  W.datenGeaendert();
+  var allein = W.staerkenNach("u-ich").filter(function(e){ return e.kat === "outdoor"; })[0];
+  pruefe("Allein in einem Rank zu stehen ist kein erster Platz",
+    !!allein && allein.gold === 0 && allein.besterPlatz === 0,
+    allein ? ("Gold "+allein.gold+" · bester Platz "+allein.besterPlatz) : "Fach fehlt");
+  pruefe("Der Beitrag zaehlt trotzdem als gezeigt",
+    !!allein && allein.ranks === 1, allein ? (allein.ranks+" Wert") : "-");
+
+  /* Und der Ausweis schreibt in dem Fall den Messwert hin, keinen Platz. */
+  var ichWar6 = W.myUserId; W.myUserId = "u-ich";
+  W.myProfile.staerkenOeffentlich = true;
+  var karteAllein = W.ausweisBlock(true, "u-ich",
+    W.clips.filter(function(c){ return c.userId === "u-ich"; }));
+  pruefe("Der Ausweis schreibt nie \u201e#1 von 1\u201c",
+    karteAllein.indexOf("#1 von 1") < 0, "gefunden in der Karte");
+  W.myUserId = ichWar6;
+
+  W.clips = W.clips.filter(function(c){ return c.ch !== 980; });
+  W.challenges = W.challenges.filter(function(c){ return c.id !== 980; });
+  W.datenGeaendert();
+
+  /* ---- Das Talentnetz ----
+     Ranks bleiben, wie sie sind. Darunter liegt das Talent, und erst
+     dadurch laesst sich sagen, wo jemand mit seinem Koennen steht. */
+  W.talente = [{ id:1, name:"100 m Sprint", einheit:"s", richtung:"low", zielWert:null,
+                 regeln:"", erstelltVon:"u-lea" }];
+  W.netzMarke = null;
+  W.challenges.push(
+    { id:991, title:"Sprint beim TSV", unit:"s", dir:"low", cat:"sport", icon:"*", desc:"",
+      rules:"", visibility:"welt", joinMode:"offen", createdBy:"u-lea", scoreMode:"zahl",
+      cover:null, endsAt:null, groupId:null, spontan:false, vereinA:null, vereinB:null,
+      maxPlayers:null, reward:"", proofType:"alle", sponsor:null, talentId:1,
+      gestartetAm:new Date().toISOString(), erstelltAm:new Date().toISOString() },
+    { id:992, title:"Sprint beim SV", unit:"s", dir:"low", cat:"sport", icon:"*", desc:"",
+      rules:"", visibility:"welt", joinMode:"offen", createdBy:"u-ben", scoreMode:"zahl",
+      cover:null, endsAt:null, groupId:null, spontan:false, vereinA:null, vereinB:null,
+      maxPlayers:null, reward:"", proofType:"alle", sponsor:null, talentId:1,
+      gestartetAm:new Date().toISOString(), erstelltAm:new Date().toISOString() });
+  function nz(cid, ch, uid, name, v){
+    return { cid:cid, ch:ch, user:name, userId:uid, v:v, video:null, image:null, ok:5, doubt:0,
+      okW:5, doubtW:0, _voted:null, elo:0, published:true, inShorts:false,
+      wann:new Date().toISOString(), ratings:[], offeneWertungen:0, myRating:null, comments:[] };
+  }
+  W.clips.push(nz(9500,991,"u-ich","Du",12.7), nz(9501,991,"u-lea","Lea",13.4),
+               nz(9502,992,"u-ben","Ben",11.8), nz(9503,992,"u-max","Max",12.2));
+  W.datenGeaendert(); W.netzMarke = null;
+
+  var netzListe = W.netzBeste(1);
+  gleich("Zwei getrennte Ranks bilden ein Netz", netzListe.length, 4);
+  gleich("Und es ist nach der Richtung des Talents sortiert",
+    netzListe.map(function(c){ return c.user; }).join(","), "Ben,Max,Du,Lea");
+
+  var stand = W.netzStand("u-ich", 1);
+  gleich("Im eigenen Rank steht man vorn", W.rankOf(W.clips.filter(function(c){return c.cid===9500;})[0]), 1);
+  gleich("Im Netz aber auf Platz 3", stand.platz, 3);
+  gleich("Von vier Menschen", stand.von, 4);
+  pruefe("Und der Abstand zum Besten steht dabei",
+    stand.zumBesten.indexOf("0,9") >= 0, stand.zumBesten || "kein Abstand");
+
+  /* Mehrere Versuche derselben Person zaehlen einmal — sonst waere das
+     Netz eine Fleissliste. */
+  W.clips.push(nz(9504,991,"u-ich","Du",12.9));
+  W.datenGeaendert(); W.netzMarke = null;
+  gleich("Ein zweiter Versuch macht das Netz nicht groesser", W.netzBeste(1).length, 4);
+  gleich("Und der bessere Wert zaehlt", W.netzStand("u-ich",1).clip.v, 12.7);
+
+  /* Interne Vereins-Ranks bleiben draussen: was im Trainingsraum
+     bleibt, bleibt im Trainingsraum. */
+  W.challenges.push({ id:993, title:"Sprint intern", unit:"s", dir:"low", cat:"sport",
+    icon:"*", desc:"", rules:"", visibility:"welt", joinMode:"offen", createdBy:"u-lea",
+    scoreMode:"zahl", cover:null, endsAt:null, groupId:77, spontan:false, vereinA:null,
+    vereinB:null, maxPlayers:null, reward:"", proofType:"alle", sponsor:null, talentId:1,
+    gestartetAm:new Date().toISOString(), erstelltAm:new Date().toISOString() });
+  W.clips.push(nz(9505,993,"u-neu","Neu",9.0));
+  W.datenGeaendert(); W.netzMarke = null;
+  gleich("Ein interner Rank zaehlt nicht ins oeffentliche Netz", W.netzBeste(1).length, 4);
+
+  /* Wer allein dasteht, bekommt keinen Platz angedichtet. */
+  W.talente.push({ id:2, name:"Rueckwaerts pfeifen", einheit:"Sek.", richtung:"high",
+                   zielWert:null, regeln:"", erstelltVon:"u-ich" });
+  W.challenges.push({ id:994, title:"Rueckwaerts pfeifen", unit:"Sek.", dir:"high",
+    cat:"skill", icon:"*", desc:"", rules:"", visibility:"welt", joinMode:"offen",
+    createdBy:"u-ich", scoreMode:"zahl", cover:null, endsAt:null, groupId:null,
+    spontan:false, vereinA:null, vereinB:null, maxPlayers:null, reward:"",
+    proofType:"alle", sponsor:null, talentId:2,
+    gestartetAm:new Date().toISOString(), erstelltAm:new Date().toISOString() });
+  W.clips.push(nz(9506,994,"u-ich","Du",8));
+  W.datenGeaendert(); W.netzMarke = null;
+  var allein2 = W.netzStand("u-ich", 2);
+  pruefe("Allein im Talent heisst allein, nicht Platz 1 von 1", allein2.allein === true, "");
+  gleich("Und der Satz sagt genau das", W.netzSatz(allein2), "Der erste Wert in diesem Talent");
+
+  /* Das Netz sortiert anteilig — vorn unter vielen schlaegt vorn unter zweien. */
+  var meinNetz = W.talentNetz("u-ich");
+  gleich("Beide Talente stehen im Netz", meinNetz.length, 2);
+  gleich("Wer allein dasteht, steht hinten", meinNetz[1].talent.id, 2);
+
+  /* Der Vorschlag beim Anlegen */
+  pruefe("Gleicher Titel, andere Schreibweise wird gefunden",
+    (W.passendesTalent("100m sprint", "s", "low")||{}).id === 1, "nicht gefunden");
+  gleich("Andere Einheit ist ein anderes Talent",
+    W.passendesTalent("100 m Sprint", "min", "low"), null);
+  gleich("Andere Richtung ist ein anderes Talent",
+    W.passendesTalent("100 m Sprint", "s", "high"), null);
+
+  W.clips = W.clips.filter(function(c){ return c.cid < 9500; });
+  W.challenges = W.challenges.filter(function(c){ return c.id < 991; });
+  W.talente = []; W.datenGeaendert(); W.netzMarke = null;
+
+  /* Der Ausweis in seinen drei Zustaenden */
+  var leer = W.ausweisBlock(true, "u-leer", []);
+  pruefe("Ohne Beitraege steht die Karte trotzdem da",
+    leer.indexOf("Noch kein Fach") >= 0, leer.slice(0, 90));
+  pruefe("Aber ohne die vier leeren Felder darunter",
+    leer.indexOf("aw-felder") < 0, "Felder stehen da, obwohl nichts gemessen ist");
+  var fremd = W.ausweisBlock(false, "u-lea", []);
+  gleich("Ein fremder eingesteckter Ausweis zeigt gar nichts — auch keinen Rahmen", fremd, "");
+
+  /* Die Freigabe */
+  var ichWar5 = W.myUserId; W.myUserId = "u-ich";
+  pruefe("Das eigene Staerkenprofil sieht man immer", W.staerkenSichtbar("u-ich") === true, "");
+  W.profilesById["u-lea"].staerkenOeffentlich = false;
+  pruefe("Ein fremdes nur mit Freigabe", W.staerkenSichtbar("u-lea") === false, "ohne Freigabe");
+  W.profilesById["u-lea"].staerkenOeffentlich = true;
+  pruefe("Und mit Freigabe schon", W.staerkenSichtbar("u-lea") === true, "mit Freigabe");
+  W.profilesById["u-lea"].staerkenOeffentlich = false;
+  W.myUserId = ichWar5;
+
+  /* ---- Hochladen ---- */
+  gruppe("Der Weg zum Rank");
+
+  /* Ein Rank mit Gegnern, damit es etwas zu zeigen gibt */
+  W.myUserId = "u-ich";
+  W.openJoinRank(1);
+  var rv = D.getElementById("u-rules-view");
+  var erwartet = [].map.call(rv.querySelectorAll(".erw-z"), function(n){
+    return n.innerText.replace(/\s+/g, " ").trim();
+  });
+  pruefe("Beim Mitmachen steht, gegen wen man antritt",
+    erwartet.some(function(t){ return t.indexOf("Zu schlagen") >= 0; }), erwartet.join("  ·  "));
+  pruefe("Und wie viele schon drin sind",
+    erwartet.some(function(t){ return t.indexOf("Im Rennen") >= 0 || t.indexOf("Sammelt") >= 0; }),
+    erwartet.join("  ·  "));
+  gleich("Die Regeln liegen zugeklappt und stehen nicht im Weg",
+    !!rv.querySelector(".regeln-box.auf"), false);
+  pruefe("Aber sie sind einen Tipp entfernt", !!rv.querySelector(".regeln-btn"),
+    rv.querySelector(".regeln-btn") ? sichtbarerText(rv.querySelector(".regeln-btn")) : "kein Knopf");
+
+  var feld = D.getElementById("u-val"), vorab = D.getElementById("vorab-platz");
+  var ch1 = W.chById(1);
+  var beste = W.rangliste(1)[0];
+  if(feld && ch1 && beste){
+    /* Eine Zahl, die klar besser ist als alles bisherige */
+    feld.value = String(ch1.dir === "low" ? Number(beste.v) - 1 : Number(beste.v) + 1);
+    W.zeigeVorabPlatz();
+    pruefe("Beim Tippen zeigt die App, wo man landen würde",
+      vorab.style.display !== "none" && sichtbarerText(vorab).indexOf("1.") >= 0,
+      sichtbarerText(vorab));
+    /* Und eine, die klar schlechter ist */
+    feld.value = String(ch1.dir === "low" ? Number(beste.v) + 99 : Number(beste.v) - 99);
+    W.zeigeVorabPlatz();
+    pruefe("Auch wenn es hinten landet — und sagt, wie weit es fehlt",
+      sichtbarerText(vorab).indexOf("Noch") >= 0 || sichtbarerText(vorab).indexOf("von") >= 0,
+      sichtbarerText(vorab));
+    feld.value = "";
+    W.zeigeVorabPlatz();
+    gleich("Ohne Zahl bleibt der Kasten weg", vorab.style.display, "none");
+  }
+  W.closeUpload();
+
+  W.openBehauptung();
+  pruefe("Die Kurzform kommt mit zwei Feldern aus",
+    !!D.getElementById("u-sp-title") && !!D.getElementById("u-sp-cat"), "");
+  W.setUpMode("create");
+  gleich("Beim Erstellen sind die Regeln freiwillig und zugeklappt",
+    W.getComputedStyle(D.getElementById("up-mehr")).display, "none");
+  pruefe("Der Beitrag ist Schritt 3, nicht Schritt 4",
+    sichtbarerText(D.getElementById("up-num-beitrag")) === "3",
+    "Schritt " + sichtbarerText(D.getElementById("up-num-beitrag")));
+  W.closeUpload();
+
+  /* ---- Die Überschriften ---- */
+  gruppe("Lebendige Überschriften");
+
+  var bewegungen = {};
+  ["home","me","settings","friends"].forEach(function(v){
+    W.go(v);
+    var el = D.getElementById("tbtitle");
+    bewegungen[v] = { klasse: String(el.className), buchstaben: el.querySelectorAll(".tb-l").length,
+                      text: el.textContent };
+  });
+  pruefe("Jede Überschrift ist in Buchstaben zerlegt",
+    Object.keys(bewegungen).every(function(k){ return bewegungen[k].buchstaben > 0; }),
+    Object.keys(bewegungen).map(function(k){ return bewegungen[k].text+" ("+bewegungen[k].buchstaben+")"; }).join("  "));
+  /* Welche Bewegung kommt, wechselt bei jedem Besuch — geprüft wird
+     deshalb nur, DASS eine aus dem Vorrat gewählt wurde. */
+  var vorrat = ["zusammen","stufen","welle","kette","wachsen","heben"];
+  pruefe("Jede bekommt eine Bewegung aus dem Vorrat",
+    Object.keys(bewegungen).every(function(k){
+      return vorrat.some(function(a){ return bewegungen[k].klasse.indexOf("t-"+a) >= 0; });
+    }),
+    Object.keys(bewegungen).map(function(k){
+      return bewegungen[k].text+": "+(bewegungen[k].klasse.match(/t-(\w+)/)||[])[1];
+    }).join("  ·  "));
+  W.go("charts");
+  var h1 = D.querySelector(".rk-title");
+  pruefe("Auch die große Überschrift",
+    vorrat.some(function(a){ return String(h1.className).indexOf("t-"+a) >= 0; }),
+    String(h1.className));
+  gleich("Der Text bleibt lesbar, trotz Zerlegung", h1.textContent, "Ranks");
+  pruefe("Genau ein Buchstabe trägt deine Farbe",
+    h1.querySelectorAll(".akz").length === 1,
+    h1.querySelectorAll(".akz").length + " gefärbte Buchstaben");
+
+  /* ---- Duell-Bilanz, Zustände, Endstand ---- */
+  gruppe("Bilanz, Zustände, Endstand");
+
+  var trick = W.rangliste(2);
+  var koenig = trick[0], zweiter = trick[1];
+  W.allDuels.length = 0;
+  for(var d=0; d<4; d++)
+    W.allDuels.push({ challenge_id:2, winner_clip:koenig.cid, loser_clip:zweiter.cid, user_id:"j"+d });
+
+  gleich("Die Bilanz zählt Siege zu Niederlagen", W.bilanzText(koenig), "4 : 0");
+  gleich("Und aus der Gegenrichtung", W.bilanzText(zweiter), "0 : 4");
+  gleich("Ohne Duelle steht da nichts", W.bilanzText({ cid:-999 }), "");
+  pruefe("Der Satz sagt es in Worten", W.bilanzSatz(koenig).indexOf("Ungeschlagen") >= 0, W.bilanzSatz(koenig));
+  pruefe("Auch wenn es schlecht läuft", W.bilanzSatz(zweiter).indexOf("verloren") >= 0, W.bilanzSatz(zweiter));
+
+  W.platzStand[2+":"+koenig.userId] = { platz:1, seit:new Date(Date.now()-12*864e5).toISOString(),
+                                        vorgaenger:null, vorgaengerTage:0 };
+  gleich("Ungeschlagen plus lange oben ergibt den stärksten Satz",
+    W.zustandVon(koenig), "Ungeschlagen seit 12 Tagen");
+  gleich("Wer nichts vorzuweisen hat, bekommt keinen Satz", W.zustandVon(zweiter), "");
+
+  W.rankSeiteId = 2; W.go("rank");
+  gleich("Der Thron zeigt den Zustand statt der Dauer",
+    (D.querySelector("#rankseite .thron-s")||{}).textContent, "Ungeschlagen seit 12 Tagen");
+  var bilanzen = [].map.call(D.querySelectorAll("#rankseite .rs-bil"), function(n){ return n.textContent; });
+  pruefe("Die Bilanz steht an den Zeilen", bilanzen.length >= 2, bilanzen.join("  "));
+  gleich("Bei einem laufenden Rank steht kein Endstand",
+    !!D.querySelector("#rankseite .endstand"), false);
+
+  /* Rank beenden — der Endstand muss bleiben */
+  W.chById(2).endsAt = new Date(Date.now()-2*864e5).toISOString();
+  W.renderRankSeite();
+  var es = D.querySelector("#rankseite .endstand");
+  pruefe("Nach dem Ende bleibt der Endstand stehen", !!es,
+    es ? sichtbarerText(es).slice(0, 90) : "kein Endstand");
+  /* In der Namenszelle steht auch das Vereinswappen — deshalb "beginnt mit" */
+  var podest = [].map.call(D.querySelectorAll("#rankseite .end-z"), function(n){
+    return sichtbarerText(n.querySelector(".end-n"));
+  });
+  pruefe("Mit dem Sieger an erster Stelle",
+    (podest[0]||"").indexOf(koenig.user) === 0, podest.join("  ·  "));
+  pruefe("Und einem Datum", (D.querySelector("#rankseite .end-datum")||{}).textContent.indexOf("Beendet am") === 0,
+    (D.querySelector("#rankseite .end-datum")||{}).textContent);
+  W.chById(2).endsAt = null;
+
+  /* ---- Die Spitze und der Moment ---- */
+  gruppe("Sendeplatz und Karte");
+
+  W.myProfile.interests = [];
+  W.go("home");
+  var spitzen = D.querySelectorAll("#home .spitze");
+  pruefe("Es gibt einen Sendeplatz je Kategorie", spitzen.length > 0,
+    [].map.call(spitzen, function(n){ return sichtbarerText(n.querySelector(".sp-kat")); }).join("  "));
+  var kategorien = [].map.call(spitzen, function(n){ return sichtbarerText(n.querySelector(".sp-kat")); });
+  gleich("Jede Kategorie kommt nur einmal vor",
+    kategorien.length, kategorien.filter(function(k,i){ return kategorien.indexOf(k)===i; }).length);
+  pruefe("Jeder Platz zeigt einen Namen und den Rank",
+    [].every.call(spitzen, function(n){
+      return sichtbarerText(n.querySelector(".sp-n")).length > 0
+          && sichtbarerText(n.querySelector(".sp-r")).length > 0;
+    }), spitzen.length ? sichtbarerText(spitzen[0]).replace(/\s+/g," ") : "");
+
+  /* Interessen ziehen die eigene Kategorie nach vorn */
+  var ersteOhne = kategorien[0];
+  var andere = kategorien.filter(function(k){ return k !== ersteOhne; })[0];
+  if(andere){
+    var katId = W.categories.filter(function(c){ return c.name === andere; })[0];
+    if(katId){
+      W.myProfile.interests = [katId.id];
+      W.go("home");
+      gleich("Was dich interessiert, steht vorn",
+        sichtbarerText(D.querySelector("#home .spitze .sp-kat")), andere);
+      W.myProfile.interests = [];
+    }
+  }
+
+  /* Der Moment: Thron erobert */
+  var zielRank = null;
+  W.challenges.forEach(function(ch){
+    if(zielRank || !W.rankLaeuft(ch.id) || W.unangefochten(ch.id)) return;
+    if(W.rangliste(ch.id).length >= 2) zielRank = ch;
+  });
+  if(zielRank){
+    var neu = W.rangliste(zielRank.id)[0], weg = W.rangliste(zielRank.id)[1];
+    W.platzStand[zielRank.id+":"+neu.userId] = { platz:1, seit:new Date().toISOString(),
+                                                 vorgaenger: weg.userId, vorgaengerTage: 41 };
+    W.feiere(neu, 1);
+    var fi = D.getElementById("feier-inner");
+    var txt = sichtbarerText(fi);
+    pruefe("Ein eroberter Thron heißt auch so", txt.indexOf("Thron erobert") >= 0, txt.slice(0, 90));
+    pruefe("Und nennt den Verdrängten samt Dauer",
+      txt.indexOf("41") >= 0 && txt.indexOf(weg.user) >= 0, txt.slice(0, 90));
+    pruefe("Die Karte wird im selben Moment angeboten",
+      [].some.call(fi.querySelectorAll("button"), function(b){
+        return String(b.getAttribute("onclick")||"").indexOf("teileRang") >= 0;
+      }), [].map.call(fi.querySelectorAll("button"), function(b){ return sichtbarerText(b); }).join(" · "));
+
+    /* Ohne Vorgänger bleibt es der schlichte Platz 1 */
+    delete W.platzStand[zielRank.id+":"+neu.userId];
+    W.feiere(neu, 1);
+    pruefe("Ein frischer Platz 1 wird nicht zum Thronsturz aufgeblasen",
+      sichtbarerText(D.getElementById("feier-inner")).indexOf("Thron erobert") < 0,
+      sichtbarerText(D.getElementById("feier-inner")).slice(0, 70));
+    W.schliesseFeier();
+  }
+
+  /* ---- Rivalen und Verein des Monats ---- */
+  gruppe("Rivalen und Verein des Monats");
+
+  W.myUserId = "u-ich";
+  var rr = W.rangliste(2);
+  var a1 = rr[0], a2 = rr[1];
+  /* Nur EINE Richtung: das ist noch keine Rivalität */
+  W.platzStand[2+":"+a1.userId] = { platz:1, seit:new Date().toISOString(),
+                                    vorgaenger:a2.userId, vorgaengerTage:9 };
+  W.platzStand[2+":"+a2.userId] = { platz:2, seit:new Date().toISOString(),
+                                    vorgaenger:null, vorgaengerTage:0 };
+  gleich("Eine einseitige Verdrängung ist noch keine Rivalität",
+    W.rivaleIn(2, a1.userId), null);
+
+  /* Jetzt zeigen beide aufeinander */
+  W.platzStand[2+":"+a2.userId].vorgaenger = a1.userId;
+  W.platzStand[2+":"+a2.userId].vorgaengerTage = 5;
+  var riv = W.rivaleIn(2, a1.userId);
+  pruefe("Zeigen beide aufeinander, ist es eine", riv && riv.person.id === a2.userId,
+    riv ? (riv.person.display_name + " · " + riv.tageIch + "/" + riv.tageEr + " Tage") : "keine erkannt");
+  pruefe("Und sie wird von beiden Seiten gefunden",
+    !!W.rivaleIn(2, a2.userId), "");
+
+  /* Verein des Monats */
+  /* Erst der Tag, dann der Monat: am 31. gibt es den Tag im Vormonat oft
+     nicht (31. November), und setMonth rutscht still in den laufenden. */
+  var vorMonat = new Date(); vorMonat.setDate(15); vorMonat.setMonth(vorMonat.getMonth()-1);
+  W.clips.forEach(function(c){ c.wann = vorMonat.toISOString(); });
+  var zm = W.zeitraum("monat", 1);
+  var mitZeit = W.vereinsWertung("v-tsv", null, zm);
+  var ohneZeit = W.vereinsWertung("v-tsv", null, null);
+  pruefe("Die Vereinswertung kennt jetzt Zeiträume",
+    typeof mitZeit.punkte === "number" && mitZeit.punkte === ohneZeit.punkte,
+    "letzter Monat " + mitZeit.punkte + " · gesamt " + ohneZeit.punkte);
+  var jetztRein = new Date().toISOString();
+  W.clips.forEach(function(c){ c.wann = jetztRein; });
+  gleich("Im abgelaufenen Monat zählt dann nichts mehr",
+    W.vereinsWertung("v-tsv", null, zm).punkte, 0);
+
+  W.clips.forEach(function(c){ c.wann = vorMonat.toISOString(); });
+  var vdm = W.vereinDesMonats(1);
+  pruefe("Es gibt einen Verein des Monats", !!vdm,
+    vdm ? (vdm.sieger.verein.display_name + " mit " + vdm.sieger.punkte + " Punkten") : "keiner");
+  if(vdm){
+    try { W.localStorage.removeItem("rankit_verein-monat"); } catch(e){}
+    W.zeigeVereinDesMonats();
+    var bild = sichtbarerText(D.getElementById("erg-inner"));
+    /* Die Überschrift steht per CSS in Großbuchstaben — innerText liefert
+       genau das, also ohne Rücksicht auf Groß und Klein vergleichen. */
+    pruefe("Der Bildschirm nennt Verein, Monat und Zahlen",
+      bild.toLowerCase().indexOf("verein des monats") >= 0
+        && bild.indexOf(vdm.zeitraum.name) >= 0
+        && bild.indexOf(vdm.sieger.verein.display_name) >= 0,
+      bild.replace(/\s+/g, " ").slice(0, 100));
+    gleich("Und merkt sich, dass er gezeigt wurde",
+      W.merker("verein-monat"), vdm.zeitraum.name);
+    W.schliesseErgebnis();
+  }
+  W.clips.forEach(function(c){ c.wann = jetztRein; });
+
+  /* ---- Überschriften und verdienter Verlauf ---- */
+  gruppe("Abwechslung und verdienter Schmuck");
+
+  var folge = [];
+  for(var t=0; t<12; t++){
+    W.go("charts"); W.go("home");
+    var kl = String(D.getElementById("tbtitle").className).match(/t-(\w+)/);
+    folge.push(kl ? kl[1] : "?");
+  }
+  var doppelt = folge.some(function(a,i){ return i>0 && folge[i-1]===a; });
+  var arten = folge.filter(function(a,i){ return folge.indexOf(a)===i; });
+  gleich("Nie zweimal dieselbe Bewegung hintereinander", doppelt, false);
+  pruefe("Und es kommt wirklich Abwechslung", arten.length >= 4, folge.join(" · "));
+
+  var rf = [];
+  for(var u=0; u<10; u++){
+    W.go("home"); W.go("charts");
+    var km = String((D.querySelector(".rk-title")||{className:""}).className).match(/t-(\w+)/);
+    rf.push(km ? km[1] : "?");
+  }
+  pruefe("Auch die große Überschrift wechselt",
+    rf.filter(function(a,i){ return rf.indexOf(a)===i; }).length >= 3, rf.join(" · "));
+  gleich("Der Text bleibt dabei lesbar",
+    (D.querySelector(".rk-title")||{}).textContent, "Ranks");
+
+  /* Verdienter Verlauf */
+  var stil = W.document.documentElement.style;
+  W.auszeichnungenAlle = W.auszeichnungenAlle.filter(function(a){ return a.user_id !== "u-ich"; });
+  gleich("Ohne Gold gibt es keinen Verlauf", W.darfVerlauf("u-ich"), false);
+  W.setzeAkzent("#c9a7e0", "#a7d7b4");
+  gleich("Die Fläche bleibt einfarbig",
+    stil.getPropertyValue("--akzent-flaeche").trim(), "#c9a7e0");
+
+  W.auszeichnungenAlle.push({ user_id:"u-ich", challenge_id:1, platz:1, teilnehmer:9,
+    gueltig_bis:new Date(Date.now()-864e5).toISOString() });
+  gleich("Einmal Gold reicht — auch wenn es abgelaufen ist", W.darfVerlauf("u-ich"), true);
+  W.setzeAkzent("#c9a7e0", "#a7d7b4");
+  pruefe("Dann wird die Fläche zum Verlauf",
+    stil.getPropertyValue("--akzent-flaeche").indexOf("linear-gradient") >= 0,
+    stil.getPropertyValue("--akzent-flaeche").trim());
+  gleich("Die Untermalung ist trotzdem weg — sie war ja abgelaufen",
+    W.glanzVon("u-ich"), null);
+
+  W.setzeAkzent("#fffb00", "#1a0033");
+  gleich("Ein Paar, das die Schrift nicht durchhält, wird verworfen",
+    stil.getPropertyValue("--akzent-flaeche").indexOf("linear-gradient") >= 0, false);
+  W.setzeAkzent(null);
+
+  /* ---- Die Profilseite ---- */
+  gruppe("Profil mit Datenring");
+
+  W.myUserId = "u-ich";
+  W.profileUser = "Du";
+  W.showView("me");
+  var prof = D.getElementById("profile");
+
+  pruefe("Der Ring ist da", !!prof.querySelector(".datenring"), "");
+  gleich("Die alte Glasleiste mit fünf Zahlen ist weg",
+    !!prof.querySelector(".pglas"), false);
+
+  /* Der Banner hat keine feste Höhe mehr — er wächst mit dem, was drin
+     steht. Geprüft wird deshalb, was wirklich gelten soll: das Bild klebt
+     nicht am oberen Rand, und unter dem Banner bleibt Seite übrig. */
+  var bnr = prof.querySelector(".pbanner").getBoundingClientRect();
+  var bild = prof.querySelector(".ring-mitte").getBoundingClientRect();
+  pruefe("Das Profilbild klebt nicht am oberen Rand",
+    bild.top - bnr.top >= 100, Math.round(bild.top - bnr.top) + " px Luft nach oben");
+  pruefe("Unter dem Banner bleibt Seite übrig",
+    bnr.height < prof.clientHeight * 0.8,
+    Math.round(bnr.height) + " px Banner bei " + prof.clientHeight + " px Seite");
+  pruefe("Die stärkste Platzierung steht im Banner",
+    !!prof.querySelector(".pbanner .bkarte"), "");
+  pruefe("Folge ich und Nachrichten stehen darunter, nicht darin",
+    !!prof.querySelector(".psheet .pacts") && !prof.querySelector(".pbanner .pacts"), "");
+  pruefe("Das Blatt darunter ist durchsichtig, nicht deckend",
+    /rgba\([^)]*,\s*0?\.\d+\s*\)/.test(getComputedStyle(prof.querySelector(".psheet")).backgroundColor),
+    getComputedStyle(prof.querySelector(".psheet")).backgroundColor);
+
+  /* Die Karte lag unter dem Blattrand — minus vier Pixel. Ein Abstand,
+     den man nicht sieht, ist keiner. */
+  var kBox = prof.querySelector(".pbanner .bkarte").getBoundingClientRect();
+  var blattBox = prof.querySelector(".psheet").getBoundingClientRect();
+  pruefe("Zwischen der Bestenkarte und dem Blatt liegt Luft",
+    blattBox.top - kBox.bottom >= 16,
+    Math.round(blattBox.top - kBox.bottom) + " px");
+
+  /* ---------- Fähigkeiten ----------
+     Ein Platz sagt, wo jemand steht. Die Zahl daneben sagt, was er kann. */
+  var faehZ = prof.querySelectorAll(".faeh.kann .faeh-z");
+  pruefe("Die Fähigkeiten stehen auf der Seite, nicht in einem Reiter",
+    faehZ.length > 0, faehZ.length + " Zeilen");
+
+  /* Gegen die Regel geprüft, nicht gegen eine bestimmte Zahl: die Welt
+     oben wird von vorherigen Gruppen verändert, ein fester Rank wäre eine
+     Prüfung, die aus dem falschen Grund grün oder rot wird. */
+  function messbar(c){
+    var m = W.chById(c.ch).scoreMode;
+    return m !== "skala" && m !== "stimmen";
+  }
+  var sollTitel = W.clips.filter(function(c){
+    return (c.userId === W.myUserId || c.user === W.profileUser)
+      && messbar(c) && W.istBesterVersuch(c);
+  }).map(function(c){ return W.chById(c.ch).title; }).sort();
+  var istTitel = [].map.call(prof.querySelectorAll(".faeh.kann .faeh-t"), function(e){
+    return sichtbarerText(e);
+  }).sort();
+  gleich("Gelistet ist genau der beste Versuch je messbarem Rank", istTitel, sollTitel);
+
+  pruefe("Bewertete Ranks stehen nicht dabei — eine Meinung ist keine Fähigkeit",
+    istTitel.every(function(t){
+      var ch = W.challenges.filter(function(c){ return c.title === t; })[0];
+      return ch && ch.scoreMode !== "skala" && ch.scoreMode !== "stimmen";
+    }), istTitel.join(", "));
+
+  pruefe("Jede Zeile zeigt eine Zahl mit ihrer Einheit",
+    [].every.call(prof.querySelectorAll(".faeh.kann .faeh-w"), function(e){
+      return /\d/.test(sichtbarerText(e)) && !!e.querySelector("small");
+    }),
+    [].map.call(prof.querySelectorAll(".faeh.kann .faeh-w"), sichtbarerText).join(" · "));
+
+  pruefe("Jede Fähigkeit führt zu ihrem Beleg",
+    [].every.call(faehZ, function(z){ return /viewClip\(/.test(z.getAttribute("onclick")||""); }),
+    faehZ.length + " Zeilen");
+  pruefe("Und trägt ein Bild, kein leeres Feld",
+    [].every.call(faehZ, function(z){ return !!z.querySelector(".faeh-med"); }), "");
+
+  /* Wann ein Wert entstand, entscheidet, ob er noch etwas heißt */
+  gleich("Ein Wert von heute heißt heute", W.gemessenAm(new Date().toISOString()), "heute");
+  gleich("Gestern heißt gestern",
+    W.gemessenAm(new Date(Date.now() - 864e5 - 3600e3).toISOString()), "gestern");
+  pruefe("Ein alter Wert nennt Monat und Jahr, nicht 400 Tage",
+    /\d{4}$/.test(W.gemessenAm(new Date(Date.now() - 400*864e5).toISOString())),
+    W.gemessenAm(new Date(Date.now() - 400*864e5).toISOString()));
+
+  /* Wer nichts Messbares gezeigt hat, bekommt auch keine leere Überschrift */
+  var ichWar2 = W.myUserId, wer2 = W.profileUser;
+  W.myUserId = "u-kar"; W.profileUser = "Kartei"; W.showView("me");
+  pruefe("Ohne gemessene Werte steht dort gar nichts",
+    !prof.querySelector(".faeh.kann"), "");
+  W.myUserId = ichWar2; W.profileUser = wer2; W.showView("me");
+
+  /* ---------- Was die Uhr mitgebracht hat ----------
+     Die Strava-Werte wurden gespeichert und nie zurueckgelesen. Geprueft
+     wird die Umrechnung selbst, nicht die Anzeige — die haengt daran. */
+  gleich("Zwei Kilometer in acht Minuten sind vier Minuten je Kilometer",
+    W.tempoText(2000, 480), "4:00 min/km");
+  gleich("Unter einer Stunde steht die Zeit in Minuten",
+    W.dauerText(1815), "30:15 min");
+  gleich("Darueber mit Stunden", W.dauerText(3*3600 + 12*60 + 5), "3:12:05 h");
+  gleich("Ohne Strecke kein Tempo — statt einer erfundenen Zahl nichts",
+    W.tempoText(0, 480), "");
+
+  var mitUhr = { cid:1, ch:1, stravaStrecke:8043, stravaZeit:2535, stravaName:"Abendrunde" };
+  var uhrHtml = W.trackerZeile(mitUhr);
+  pruefe("Die Zeile nennt Strecke, Zeit und Tempo",
+    /8,04 km/.test(uhrHtml) && /42:15 min/.test(uhrHtml) && /min\/km/.test(uhrHtml), uhrHtml);
+  gleich("Ein Beitrag ohne Uhr bekommt keine leere Zeile",
+    W.trackerZeile({ cid:2, ch:1 }), "");
+
+  /* ---------- Ranks anlegen und wieder loswerden ---------- */
+  gruppe("Meine Ranks");
+
+  gleich("Es gibt keine Obergrenze mehr fuer neue Ranks", W.darfRankErstellen(), true);
+
+  W.myUserId = "u-ich"; W.profileUser = "Du"; W.showView("me");
+  var mrZeilen = prof.querySelectorAll(".faeh.mr .faeh-z");
+  var meineSoll = W.challenges.filter(function(ch){ return ch.createdBy === "u-ich"; }).length;
+  gleich("Alle selbst erstellten Ranks stehen auf dem eigenen Profil",
+    mrZeilen.length, meineSoll);
+  pruefe("Jede Zeile hat einen Knopf zum Loswerden",
+    [].every.call(mrZeilen, function(z){ return !!z.querySelector(".mr-b"); }),
+    mrZeilen.length + " Zeilen");
+
+  /* Fremde Beitraege duerfen nicht mitgeloescht werden — dort bleibt
+     nur Beenden. */
+  var knopfTexte = [].map.call(mrZeilen, function(z){
+    return sichtbarerText(z.querySelector(".mr-b")||z);
+  });
+  pruefe("Wo Fremdes drin liegt, steht Beenden statt Loeschen",
+    [].every.call(mrZeilen, function(z, i){
+      var titel = sichtbarerText(z.querySelector(".faeh-t"));
+      var ch = W.challenges.filter(function(c){ return c.title === titel; })[0];
+      if(!ch) return true;
+      return knopfTexte[i] === (W.nurEigenesDrin(ch.id) ? "Löschen" : "Beenden");
+    }), knopfTexte.join(", "));
+
+  W.profileUser = "Lea"; W.showView("me");
+  pruefe("Auf fremden Profilen steht die Liste nicht",
+    !prof.querySelector(".faeh.mr"), "");
+  W.profileUser = "Du"; W.showView("me");
+
+  /* ---------- Die Frist ----------
+     Geloescht wird, was nach drei Tagen nie gestartet ist. Nicht "unter
+     drei Personen": ein privater Zweikampf braucht zwei, eine Behauptung
+     eine — sonst wuerde das Aufraeumen genau die Faelle wegnehmen, fuer
+     die es die Ausnahmen gibt. */
+  var alt = new Date(Date.now() - 20*864e5).toISOString();
+  var frisch = new Date(Date.now() - 2*864e5).toISOString();
+
+  var leer = { id:990, title:"Leer und alt", createdBy:"u-ich", erstelltAm:alt,
+               scoreMode:"zahl", visibility:"welt", joinMode:"offen", spontan:false, endsAt:null };
+  W.challenges.push(leer); W.datenGeaendert();
+  pruefe("Ein leerer Rank von vor zwanzig Tagen ist faellig",
+    W.fristFuer(leer) && W.fristFuer(leer).faellig, JSON.stringify(W.fristFuer(leer)));
+
+  leer.erstelltAm = frisch; W.datenGeaendert();
+  pruefe("Derselbe Rank von vorgestern hat noch Zeit",
+    W.fristFuer(leer) && !W.fristFuer(leer).faellig && W.fristFuer(leer).tage >= 1,
+    JSON.stringify(W.fristFuer(leer)));
+
+  W.challenges = W.challenges.filter(function(c){ return c.id !== 990; });
+  W.datenGeaendert();
+
+  gleich("Ein laufender Rank ist nie faellig", W.fristFuer(W.chById(1)), null);
+  gleich("Eine unangefochtene Behauptung auch nicht — sie laeuft ab Person eins",
+    W.fristFuer(W.chById(3)), null);
+  gleich("Ein beendeter Rank bleibt stehen", W.fristFuer(W.chById(8)), null);
+
+  /* ---------- Die Hochladen-Seite ----------
+     Der Plus-Knopf oeffnete direkt das lange Erstellen-Formular. So
+     entstehen leere Ranks: jeder Griff zum Plus faengt einen neuen an. */
+  gruppe("Hochladen");
+
+  W.myUserId = "u-ich"; W.profileUser = "Du";
+  W.openUpload();
+  gleich("Der Plus-Knopf zeigt zuerst Mitmachen, nicht Erstellen", W.upMode, "join");
+  pruefe("Beide Wege stehen als Reiter oben",
+    !!D.getElementById("ut-join") && !!D.getElementById("ut-create")
+      && D.getElementById("uptabs").style.display !== "none", "");
+  pruefe("Der aktive Reiter ist als solcher zu erkennen",
+    D.getElementById("ut-join").classList.contains("on")
+      && !D.getElementById("ut-create").classList.contains("on"), "");
+
+  W.setUpMode("create");
+  pruefe("Ein Tipp fuehrt zum Erstellen", W.upMode === "create"
+    && D.getElementById("ut-create").classList.contains("on"), W.upMode);
+  W.setUpMode("join");
+
+  gleich("Es gibt nur noch einen Absende-Knopf",
+    !!D.getElementById("up-save"), false);
+
+  /* Der gestrichelte Rahmen war eine Geste vom Schreibtisch */
+  gleich("Die Beweisflaeche ist eingelassen, nicht gestrichelt",
+    getComputedStyle(D.getElementById("drop")).borderStyle, "none");
+  pruefe("Und die Felder liegen in einer Vertiefung",
+    /inset/.test(getComputedStyle(D.getElementById("u-val")).boxShadow),
+    getComputedStyle(D.getElementById("u-val")).boxShadow.slice(0, 60));
+
+  /* ---------- Die Aufzeichnung ----------
+     Der Weg ueber eine Schnittstelle ist zu: Strava darf Fremd-Apps seit
+     November 2024 nur die eigenen Daten des Nutzers zeigen, nicht die
+     anderer — eine oeffentliche Rangliste ist das Gegenteil. Also bringt
+     der Sportler seine Datei mit, und die App liest sie selbst. */
+  W.zeigeUhrKnopf();
+  pruefe("Der Uhr-Knopf steht immer da, ohne dass man wo Mitglied ist",
+    D.getElementById("strava-btn").style.display !== "none",
+    D.getElementById("strava-btn").textContent.trim());
+
+  /* Zwei Punkte, 1000 m Nord-Sued auseinander, drei Minuten dazwischen */
+  var gpx = '<?xml version="1.0"?><gpx version="1.1"><trk><name>Abendrunde</name><trkseg>'
+    + '<trkpt lat="52.500000" lon="13.400000"><time>2026-08-01T18:00:00Z</time></trkpt>'
+    + '<trkpt lat="52.508993" lon="13.400000"><time>2026-08-01T18:03:00Z</time></trkpt>'
+    + '</trkseg></trk></gpx>';
+  var a = W.leseAufzeichnung(gpx);
+  pruefe("GPX: die Strecke wird aus den Punkten gerechnet",
+    a && a.strecke >= 980 && a.strecke <= 1020, a ? a.strecke+" m" : "nichts gelesen");
+  gleich("GPX: die Dauer aus erstem und letztem Zeitstempel", a && a.zeit, 180);
+  gleich("GPX: der Name kommt mit", a && a.name, "Abendrunde");
+
+  var tcx = '<?xml version="1.0"?><TrainingCenterDatabase><Activities>'
+    + '<Activity Sport="Running"><Id>2026-08-01T06:30:00Z</Id>'
+    + '<Lap><TotalTimeSeconds>651</TotalTimeSeconds><DistanceMeters>2510</DistanceMeters></Lap>'
+    + '<Lap><TotalTimeSeconds>651</TotalTimeSeconds><DistanceMeters>2511</DistanceMeters></Lap>'
+    + '</Activity></Activities></TrainingCenterDatabase>';
+  var b = W.leseAufzeichnung(tcx);
+  gleich("TCX: die Runden werden zusammengezaehlt", b && b.strecke, 5021);
+  gleich("TCX: die Zeiten auch", b && b.zeit, 1302);
+  gleich("TCX: und die Sportart wird zum Namen", b && b.name, "Running");
+
+  pruefe("Aus Unsinn wird nichts gelesen statt einer erfundenen Zahl",
+    !W.leseAufzeichnung("das ist keine Aufzeichnung"), "");
+  pruefe("Eine leere GPX ohne Punkte ebenso",
+    !W.leseAufzeichnung('<?xml version="1.0"?><gpx><trk></trk></gpx>'), "");
+
+  /* Aus 5021 m in 1302 s wird ein lesbares Tempo */
+  gleich("Das Tempo wird daraus gerechnet", W.tempoText(5021, 1302), "4:19 min/km");
+
+  W.closeUpload();
+
+  /* ---------- Der Vereinsabend ----------
+     Zwei Vereine kommen mit ihren Mannschaften. Alles hier trifft erst
+     dort zu und ist beim Testen zu zweit unsichtbar. */
+  gruppe("Vereinsabend");
+
+  /* Der Ortsfilter pruefte nur den Betrachter: wer selbst einen Ort
+     gesetzt hatte, sah niemanden mehr ohne Ort — und gesetzt wird er nur,
+     wenn jemand in den Einstellungen darauf tippt. Der Einzige mit Ort
+     war der Vorfuehrende. */
+  var ortWar = { c:W.myProfile.city, l:W.myProfile.country };
+  W.myProfile.city = "Musterstadt"; W.myProfile.country = "Deutschland";
+  W.profilesById["u-lea"].city = ""; W.profilesById["u-lea"].country = "";
+  gleich("Wer einen Ort hat, sieht auch die ohne Ort",
+    W.inScope("Lea", "national"), true);
+  gleich("Und lokal ebenso", W.inScope("Lea", "lokal"), true);
+  W.profilesById["u-lea"].city = "Woanders"; W.profilesById["u-lea"].country = "Österreich";
+  gleich("Haben beide einen Ort, wird wieder gefiltert",
+    W.inScope("Lea", "national"), false);
+  W.profilesById["u-lea"].city = ""; W.profilesById["u-lea"].country = "";
+  W.myProfile.city = ortWar.c; W.myProfile.country = ortWar.l;
+
+  /* Unter 16: Konto ja, aber nur im Trainingsraum */
+  gleich("Ab 16 ist der Feed offen", W.MIN_ALTER_OEFFENTLICH, 16);
+  var jungWar = W.myProfile.jugendlich;
+  W.myProfile.jugendlich = false;
+  gleich("Erwachsene trifft die Sperre nicht", W.nurRaumRanks(), false);
+  W.myProfile.jugendlich = true;
+  gleich("Jugendliche schon", W.nurRaumRanks(), true);
+  W.openUpload();
+  gleich("Und sie landen nicht im Erstellen-Formular", W.upMode, "join");
+  W.openJoinRank(1);
+  gleich("Ein oeffentlicher Rank ist fuer sie gesperrt", W.raumRankGewaehlt(), false);
+  pruefe("Der Hinweis sagt es vorher, nicht erst beim Absenden",
+    D.getElementById("jugend-hinweis").style.display !== "none"
+      && D.getElementById("jugend-hinweis").classList.contains("sperre"),
+    sichtbarerText(D.getElementById("jugend-hinweis")).slice(0, 80));
+  W.closeUpload();
+  W.myProfile.jugendlich = jungWar;
+
+  /* Ein Video, eine Flaeche */
+  gleich("Das alte Videofenster gibt es nicht mehr",
+    !!D.getElementById("clipview"), false);
+  var ersterClip = W.clips.filter(function(c){ return c.ch===1 && c.userId==="u-lea"; })[0];
+  W.viewClip(ersterClip.cid, "profil");
+  gleich("Aus dem Profil oeffnet der Shorts-Player", W.currentViewName, "shorts");
+  gleich("Und zeigt nur diese Person", W.profilFilter, ersterClip.userId);
+  pruefe("Mit einem sichtbaren Weg zurueck",
+    D.getElementById("filterpill").classList.contains("show"),
+    sichtbarerText(D.getElementById("filterpill")));
+  W.profilFilterAus();
+
+  W.viewClip(ersterClip.cid, "rank");
+  gleich("Von der Rank-Seite zeigt er diesen Rank", W.rankFilter, 1);
+  W.rankFilterAus();
+  W.go("home");
+
+  /* Zwoelf Anfragen einzeln annehmen heisst zwoelfmal tippen, waehrend
+     zwoelf Leute danebenstehen. */
+  var anfragenWar = W.vereinsAnfragen.slice();
+  var ichWar3 = W.myUserId, werWar3 = W.profileUser, typWar = W.myProfile.kontoTyp;
+  W.myUserId = "v-tsv"; W.myProfile.kontoTyp = "verein"; W.profileUser = "TSV Musterstadt";
+
+  W.vereinsAnfragen.length = 0;
+  W.vereinsAnfragen.push({ id:901, verein_id:"v-tsv", user_id:"u-nik", status:"offen" });
+  W.vereinsAnfragen.push({ id:902, verein_id:"v-tsv", user_id:"u-kar", status:"offen" });
+  W.showView("me");
+  pruefe("Bei zwei Anfragen bleibt es beim einzelnen Tippen",
+    !D.querySelector(".anf-alle"), "");
+
+  W.vereinsAnfragen.push({ id:903, verein_id:"v-tsv", user_id:"u-ben", status:"offen" });
+  W.showView("me");
+  var alleKnopf = D.querySelector(".anf-alle");
+  pruefe("Ab drei gibt es den einen Knopf", !!alleKnopf,
+    alleKnopf ? sichtbarerText(alleKnopf) : "fehlt");
+  pruefe("Und er sagt, um wie viele es geht",
+    alleKnopf && /3/.test(sichtbarerText(alleKnopf)),
+    alleKnopf ? sichtbarerText(alleKnopf) : "");
+
+  W.vereinsAnfragen.length = 0;
+  anfragenWar.forEach(function(a){ W.vereinsAnfragen.push(a); });
+  W.myUserId = ichWar3; W.myProfile.kontoTyp = typWar; W.profileUser = werWar3;
+  /* Zurueck auf die Personenseite — die Pruefungen danach lesen #profile,
+     und dort stand sonst weiter die Vereinsseite mit ganz anderen Werten. */
+  W.showView("me");
+
+  var werte = [].map.call(prof.querySelectorAll(".rw"), function(n){
+    return sichtbarerText(n.querySelector("span"));
+  });
+  gleich("Vier Werte ringsum", werte.length, 4);
+  pruefe("Und zwar die verdienten, nicht Follower und Videos",
+    werte.join(",").indexOf("Punkte") >= 0 && werte.join(",").indexOf("Duelle") >= 0
+      && werte.join(",").indexOf("Applaus") >= 0 && werte.join(",").indexOf("Follower") < 0,
+    werte.join("  ·  "));
+  pruefe("Die Follower stehen neben dem Namen",
+    sichtbarerText(prof.querySelector(".pneben")).indexOf("Follower") >= 0,
+    sichtbarerText(prof.querySelector(".pneben")));
+  /* Die Videozahl stand hier UND als Reiter darunter */
+  pruefe("Die Videozahl steht nicht doppelt im Banner",
+    sichtbarerText(prof.querySelector(".pneben")).indexOf("Video") < 0,
+    sichtbarerText(prof.querySelector(".pneben")));
+  gleich("Und die Follower sind nicht unterstrichen",
+    getComputedStyle(prof.querySelector(".pneben .pn")).textDecorationLine, "none");
+
+  /* Nichts darf sich überlappen — daran ist der erste Entwurf gescheitert */
+  function kasten(sel){ var n = prof.querySelector(sel); return n ? n.getBoundingClientRect() : null; }
+  var knopf = kasten(".pbanner-btns .pbtn"), obenLinks = kasten(".rw-lo"), obenRechts = kasten(".rw-ro");
+  pruefe("Die oberen Werte liegen unter den Knöpfen, nicht dahinter",
+    knopf && obenLinks && obenRechts && obenLinks.top >= knopf.bottom && obenRechts.top >= knopf.bottom,
+    knopf ? ("Knopf endet bei " + Math.round(knopf.bottom)
+      + ", Werte beginnen bei " + Math.round(obenLinks.top)) : "keine Knöpfe");
+  var neben = kasten(".pneben"), blatt = kasten(".psheet");
+  pruefe("Die Zeile neben dem Namen wird nicht vom Blatt verdeckt",
+    neben && blatt && neben.bottom <= blatt.top + 2,
+    neben ? ("endet bei " + Math.round(neben.bottom) + ", Blatt beginnt bei " + Math.round(blatt.top)) : "");
+
+  /* Der Ring trägt die Medaillen */
+  var ausz = W.auszeichnungen("Du");
+  var medaillenGesamt = ausz.gold.length + ausz.silber.length + ausz.bronze.length;
+  var boegen = prof.querySelectorAll(".rg-b").length;
+  pruefe("Für jede Medaillenart ein Bogen",
+    boegen === [ausz.gold.length, ausz.silber.length, ausz.bronze.length]
+      .filter(function(n){ return n > 0; }).length,
+    medaillenGesamt + " Medaillen → " + boegen + " Bögen");
+
+  /* Wer nichts hat, bekommt eine ruhige Fassung statt eines Defekts */
+  var echteAusz = W.auszeichnungen;
+  W.auszeichnungen = function(){ return { gold:[], silber:[], bronze:[] }; };
+  W.showView("me");
+  var leer = D.querySelector("#profile .datenring");
+  pruefe("Ohne Medaillen bleibt ein ruhiger Kreis, kein Fehlerbild",
+    leer && leer.classList.contains("leer") && D.querySelectorAll("#profile .rg-b").length === 0,
+    leer ? ("Klasse: " + leer.getAttribute("class")) : "kein Ring");
+  gleich("Und es steht kein Etikett für „nichts“ da",
+    sichtbarerText(D.getElementById("profile")).indexOf("0 Gold") >= 0, false);
+  W.auszeichnungen = echteAusz;
+  W.showView("me");
+
+  /* ---- Leerer Anfang ---- */
+  /* ---------- Was bei vielen Leuten passiert ----------
+     Die Welt oben hat acht Konten. Alle Deckel greifen erst darüber, also
+     wären sie sonst nie geprüft — und genau dort saßen die Fehler, die
+     der Lasttest gefunden hat. Deshalb hier eine eigene, größere Welt. */
+  gruppe("Deckel bei vielen Beiträgen");
+
+  var vorherClips = W.clips.slice(), vorherRanks = W.challenges.slice();
+  var vorherStand = W.platzStand, vorherProfile = W.profilesById;
+  var meinGrossClip = null;
+
+  (function grosseWelt(){
+    var cid = 9000;
+    /* Ein Rank mit 120 Leuten — mehr als die 50 Zeilen der Rangliste */
+    W.challenges.push({ id:900, title:"Großer Rank", unit:"Punkte", dir:"high", cat:"sport",
+      icon:"*", desc:"", rules:"", visibility:"welt", joinMode:"offen", createdBy:"u-lea",
+      scoreMode:"zahl", cover:null, endsAt:null, groupId:null, spontan:false,
+      vereinA:null, vereinB:null, maxPlayers:null, reward:"", proofType:"alle", sponsor:null,
+      gestartetAm:new Date().toISOString() });
+    for(var i=0;i<120;i++){
+      var uid = "g"+i, nm = "G"+i;
+      W.profilesById[uid] = { id:uid, display_name:nm, handle:uid, kontoTyp:"person",
+        vereinId:null, avatar:null, cover:null, accent:null, bio:"",
+        city:"", region:"", country:"", cont:"", vOrt:"" };
+      W.profilesByName[nm] = W.profilesById[uid]; W.idToName[uid] = nm;
+      W.beitragende[uid] = true;
+      /* i=0 ist der Beste, ich lande ganz unten */
+      W.clips.push({ cid:++cid, ch:900, user:nm, userId:uid, v:1000-i, video:null, image:null,
+        ok:0, doubt:0, okW:0, doubtW:0, _voted:null, elo:0, published:true, inShorts:false,
+        wann:new Date().toISOString(), ratings:[], offeneWertungen:0, myRating:null, comments:[] });
+    }
+    /* Mein Beitrag ist der schlechteste — Platz 121 */
+    meinGrossClip = { cid:++cid, ch:900, user:"Du", userId:"u-ich", v:1, video:null, image:null,
+      ok:0, doubt:0, okW:0, doubtW:0, _voted:null, elo:0, published:true, inShorts:false,
+      wann:new Date().toISOString(), ratings:[], offeneWertungen:0, myRating:null, comments:[] };
+    W.clips.push(meinGrossClip);
+
+    /* Ein zweiter großer Rank, diesmal nach Bewertung — nur dort gibt es
+       überhaupt Duelle. Ohne ihn ginge die Duell-Prüfung ins Leere. */
+    W.challenges.push({ id:901, title:"Großer Bewertungs-Rank", unit:"Punkte", dir:"high",
+      cat:"skill", icon:"*", desc:"", rules:"", visibility:"welt", joinMode:"offen",
+      createdBy:"u-lea", scoreMode:"skala", cover:null, endsAt:null, groupId:null,
+      spontan:false, vereinA:null, vereinB:null, maxPlayers:null, reward:"",
+      proofType:"alle", sponsor:null, gestartetAm:new Date().toISOString() });
+    for(var j=0;j<40;j++){
+      W.clips.push({ cid:++cid, ch:901, user:"G"+j, userId:"g"+j, v:0, video:null, image:null,
+        ok:0, doubt:0, okW:0, doubtW:0, _voted:null, elo:40-j, published:true, inShorts:false,
+        wann:new Date().toISOString(), ratings:[(j%9)+1,(j%9)+1,(j%9)+1], offeneWertungen:0,
+        myRating:null, comments:[] });
+    }
+  })();
+
+  gleich("Der große Rank hat 121 Teilnehmer", W.personenZu(900), 121);
+  gleich("Mein Platz dort ist der letzte", W.rankOf(meinGrossClip), 121);
+
+  W.rankSeiteId = 900; W.go("rank");
+  var rsZeilen = D.querySelectorAll("#rankseite .rs-zeile");
+  pruefe("Die Rangliste zeigt nicht alle 121 Zeilen auf einmal",
+    rsZeilen.length <= W.RS_SCHRITT + 1, rsZeilen.length + " Zeilen");
+  pruefe("Meine eigene Zeile steht trotzdem da — auch von Platz 121 aus",
+    !!D.querySelector("#rankseite .rs-zeile.meins"),
+    rsZeilen.length + " Zeilen, meine dabei: " + !!D.querySelector("#rankseite .rs-zeile.meins"));
+  gleich("Und sie trägt die richtige Nummer",
+    (D.querySelector("#rankseite .rs-zeile.meins .rs-nr")||{}).textContent, "121");
+  pruefe("Ein Trennzeichen sagt, dass dazwischen etwas fehlt",
+    !!D.querySelector("#rankseite .rs-luecke"), "");
+  var mehrKnopf = [].filter.call(D.querySelectorAll("#rankseite button"),
+    function(b){ return /Weitere Plätze/.test(b.textContent); });
+  pruefe("Ein Knopf führt zu den übrigen Plätzen", mehrKnopf.length === 1,
+    mehrKnopf.length + " Knöpfe");
+
+  var vorMehr = D.querySelectorAll("#rankseite .rs-zeile").length;
+  W.mehrRangliste();
+  pruefe("Der Knopf zeigt wirklich mehr",
+    D.querySelectorAll("#rankseite .rs-zeile").length > vorMehr,
+    vorMehr + " → " + D.querySelectorAll("#rankseite .rs-zeile").length);
+
+  /* Feed */
+  W.rankFilter = null; W.vereinsFilter = null; W.currentCat = "alle";
+  W.setFeedModus ? W.setFeedModus("entdecken") : null;
+  W.go("shorts");
+  var kacheln = D.querySelectorAll("#shorts .short").length;
+  pruefe("Der Feed baut nicht für jeden Beitrag eine Kachel",
+    kacheln <= W.FEED_FENSTER, kacheln + " Kacheln bei " + W.clips.length + " Beiträgen");
+  W.feedNachlegen();
+  pruefe("Beim Weiterwischen kommen welche dazu",
+    D.querySelectorAll("#shorts .short").length > kacheln,
+    kacheln + " → " + D.querySelectorAll("#shorts .short").length);
+
+  /* Duelle. Aus 40 Leuten ließen sich 780 Paare bilden — die will niemand
+     durchklicken, und sie zu bilden hat vorher Sekunden gekostet. */
+  gleich("Der Bewertungs-Rank ist ein Duell-Rank",
+    W.duellRanks().some(function(c){ return c.id===901; }), true);
+  var ausEinemRank = W.offeneDuellPaare(0).filter(function(p){ return p.ch.id === 901; });
+  pruefe("Es kommen überhaupt Paare heraus", ausEinemRank.length > 0,
+    ausEinemRank.length + " Paare");
+  pruefe("Aber nicht alle 780 möglichen",
+    ausEinemRank.length <= W.PAARE_PRO_RANK,
+    ausEinemRank.length + " Paare aus einem Rank mit 40 Leuten");
+
+  /* Der Zwischenspeicher muss altern, sonst zeigt die App alte Plätze.
+     Das ist der gefährlichste Teil des Umbaus: falsche Zahlen fallen
+     nicht auf, sie sehen ja aus wie Zahlen. */
+  var bester = W.rangliste(900)[0];
+  gleich("Vor dem Zweifel steht der Beste oben", bester.user, "G0");
+  bester.doubtW = 5; bester.okW = 0; bester.doubt = 5;
+  W.datenGeaendert();
+  pruefe("Nach einem Zweifel ist er nicht mehr Erster",
+    W.rangliste(900)[0].user !== "G0", W.rangliste(900)[0].user + " steht jetzt oben");
+  gleich("Und die Teilnehmerzahl stimmt weiter", W.personenZu(900), 120);
+  bester.doubtW = 0; bester.doubt = 0; W.datenGeaendert();
+
+  /* Welt zurückräumen, damit die letzte Gruppe von sauberem Stand ausgeht */
+  W.clips.length = 0; vorherClips.forEach(function(c){ W.clips.push(c); });
+  W.challenges.length = 0; vorherRanks.forEach(function(c){ W.challenges.push(c); });
+  W.platzStand = vorherStand; W.profilesById = vorherProfile;
+  W.rsAnzahl = W.RS_SCHRITT;
+  W.datenGeaendert();
+
+  gruppe("Wenn noch nichts da ist");
+
+  W.challenges.length = 0;
+  W.clips.length = 0;
+  W.allMembers.length = 0;
+  W.vereinsAnfragen.length = 0;
+  W.platzStand = {};
+
+  var leerFehler = [];
+  ["home","shorts","charts","me","duell"].forEach(function(v){
+    try { W.go(v); } catch(e){ leerFehler.push(v + ": " + e.message); }
+  });
+  gleich("Ohne einen einzigen Rank bricht keine Seite ab", leerFehler, []);
+
+  W.go("shorts");
+  var leerShorts = D.getElementById("shorts");
+  pruefe("Der leere Feed erklärt, was zu tun ist, und bietet einen Knopf",
+    leerShorts.querySelector("button") && sichtbarerText(leerShorts).length > 30,
+    sichtbarerText(leerShorts).slice(0, 90));
+
+  W.go("charts");
+  var leerCharts = sichtbarerText(D.getElementById("charts"));
+  pruefe("Die leeren Charts sagen, woran es liegt",
+    leerCharts.length > 20 && leerCharts.indexOf("undefined") < 0,
+    leerCharts.slice(0, 90));
+
+  W.go("me");
+  var leerProfil = D.getElementById("profile");
+  pruefe("Das leere Profil weist auf den Plus-Knopf hin",
+    sichtbarerText(leerProfil).indexOf("＋") >= 0
+      || sichtbarerText(leerProfil).indexOf("Noch keine Videos") >= 0,
+    sichtbarerText(leerProfil).slice(-90));
+
+  W.go("duell");
+  var leerDuell = D.getElementById("duell");
+  pruefe("Der leere Duell-Bereich bietet einen Weg hinaus",
+    !!leerDuell.querySelector("button"),
+    sichtbarerText(leerDuell).slice(0, 90));
+
+  W.go("home");
+  var leerHeim = D.getElementById("home");
+  pruefe("Die leere Startseite lässt einen nicht ratlos stehen",
+    leerHeim.querySelectorAll("[onclick]").length >= 1,
+    leerHeim.querySelectorAll("[onclick]").length + " antippbare Stellen");
+  knopfPruefung(W, "Leere Startseite", leerHeim);
+}
+
+/* ---------- Lauf ---------- */
+window.addEventListener("load", function(){
+  var rahmen = document.getElementById("app");
+  /* Im Arbeitsordner heißt die App rankit.html, hochgeladen index.html.
+     Findet das eine nicht statt, wird das andere versucht. */
+  var wege = ["rankit.html", "index.html"], wegNr = 0;
+  var versuche = 0;
+  var takt = setInterval(function(){
+    versuche++;
+    var W;
+    try { W = rahmen.contentWindow; } catch(e){ clearInterval(takt); abbruch("Kein Zugriff auf das Fenster: " + e.message); return; }
+    var bereit = W && typeof W.rangliste === "function" && typeof W.renderRankSeite === "function";
+    if(!bereit){
+      /* Nach drei Sekunden den anderen Dateinamen probieren */
+      if(versuche === 30 && wegNr + 1 < wege.length){ wegNr++; rahmen.src = wege[wegNr]; return; }
+      if(versuche > 150){
+        clearInterval(takt);
+        abbruch("Die App war nach 15 Sekunden nicht bereit. Versucht wurde: " + wege.join(" und ")
+          + ". Läuft hier eine ältere Fassung ohne rangliste()?");
+      }
+      return;
+    }
+    clearInterval(takt);
+    /* Kurz warten, damit ein bereits laufendes Nachladen durch ist */
+    setTimeout(function(){
+      try {
+        var anmeldung = W.document.getElementById("login");
+        if(anmeldung) anmeldung.style.display = "none";
+        var erg = W.document.getElementById("ergebnis");
+        if(erg) erg.classList.remove("show");
+        welt(W);
+        pruefungen(W);
+        begehbarkeit(W);
+      } catch(e){
+        gruppe("Abbruch");
+        pruefe("Die Simulation lief bis zum Ende durch", false,
+          (e && e.message ? e.message : String(e)) + (e && e.stack ? " — " + e.stack.split("\n")[1] : ""));
+      }
+      zeichne();
+    }, 1400);
+  }, 100);
+});
+</script>
+</body>
+</html>

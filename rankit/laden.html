@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>rankit aufs Handy holen</title>
+<meta name="description" content="rankit als App für Android und iPhone." />
+<meta name="theme-color" content="#f2efe8" />
+<link rel="manifest" href="manifest.webmanifest" />
+<link rel="apple-touch-icon" href="icon-180.png" />
+<meta name="apple-mobile-web-app-title" content="rankit" />
+<style>
+  :root { --bg:#f2efe8; --flaeche:#fbfaf5; --rand:#dedbd0; --text:#1d1c1a; --leise:#6d6a63; --knopf:#1d1c1a; --auf:#f7f5ee; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#161617; --flaeche:#212123; --rand:#353538; --text:#f1efe8; --leise:#a5a29a; --knopf:#f1efe8; --auf:#1d1c1a; } }
+  * { box-sizing: border-box; margin: 0; }
+  body { background: var(--bg); color: var(--text); line-height: 1.5;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    padding: calc(28px + env(safe-area-inset-top)) 20px calc(40px + env(safe-area-inset-bottom)); }
+  main { max-width: 440px; margin: 0 auto; }
+  header { text-align: center; margin-bottom: 26px; }
+  header img { width: 76px; height: 76px; border-radius: 20px; }
+  h1 { font-size: 26px; letter-spacing: -.02em; margin: 14px 0 4px; }
+  header p, .klein { color: var(--leise); font-size: 14.5px; }
+  section { background: var(--flaeche); border: 1px solid var(--rand); border-radius: 22px; padding: 22px 20px; margin-bottom: 14px; }
+  h2 { font-size: 19px; margin-bottom: 4px; }
+  .knopf { display: block; text-align: center; margin: 16px 0 4px; padding: 15px; border-radius: 15px; font-weight: 700;
+    font-size: 16px; text-decoration: none; background: var(--knopf); color: var(--auf); }
+  ol { list-style: none; padding: 0; margin-top: 16px; counter-reset: s; }
+  li { counter-increment: s; position: relative; padding: 2px 0 14px 42px; font-size: 15px; }
+  li:last-child { padding-bottom: 0; }
+  li::before { content: counter(s); position: absolute; left: 0; top: 0; width: 28px; height: 28px; border-radius: 50%;
+    background: var(--bg); border: 1px solid var(--rand); font-weight: 700; font-size: 13.5px; text-align: center; line-height: 26px; }
+  svg { width: 18px; height: 18px; vertical-align: -3px; }
+  .hinweis { margin-top: 14px; padding: 12px 14px; border-radius: 13px; background: var(--bg); font-size: 14px; }
+  .zurueck { display: block; text-align: center; padding: 14px; color: var(--leise); font-size: 14.5px; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <img src="icon-192.png" alt="" width="76" height="76" />
+    <h1>rankit aufs Handy</h1>
+    <p>Dein Trainingstagebuch. Und wenn du willst, miss dich mit anderen.</p>
+  </header>
+
+  <section id="android">
+    <h2>Android</h2>
+    <p class="klein">Ab Android 7. Kostenlos, ohne Play Store.</p>
+    <a class="knopf" href="rankit.apk" download="rankit.apk">App herunterladen (APK)</a>
+    <ol>
+      <li>Tipp nach dem Laden auf <b>Öffnen</b> oder auf die Datei in deinen Downloads.</li>
+      <li>Fragt Android nach „unbekannten Apps“, erlaube es für deinen Browser. Das kannst du danach wieder ausschalten.</li>
+      <li>Tipp auf <b>Installieren</b>.</li>
+    </ol>
+    <p class="klein">Mit Android 14 oder neuer holt die App deine Trainings auch von der Uhr: Samsung Galaxy Watch, Pixel Watch und alles, was Health Connect kennt.</p>
+  </section>
+
+  <section id="iphone">
+    <h2>iPhone</h2>
+    <p class="klein">Ohne App Store, direkt aus Safari. rankit bekommt ein eigenes Symbol und öffnet sich wie jede App.</p>
+    <div class="hinweis" id="nicht-safari" hidden>Öffne diese Seite bitte in <b>Safari</b>. In WhatsApp oder Instagram geht das Installieren nicht.</div>
+    <ol>
+      <li>Öffne <a href="./" style="color:inherit"><b>rankit</b></a> in Safari.</li>
+      <li>Tipp auf <b>Teilen</b>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M8 7l4-4 4 4M7 11H5v10h14V11h-2"/></svg>.
+        Siehst du es nicht, steckt es hinter den drei Punkten.</li>
+      <li>Wähle <b>Zum Home-Bildschirm</b> und dann <b>Hinzufügen</b>.</li>
+    </ol>
+  </section>
+
+  <a class="zurueck" href="./">Lieber gleich im Browser öffnen</a>
+</main>
+<script>
+  /* Das eigene Gerät zuerst, das andere bleibt darunter stehen: oft
+     schickt man den Link jemandem mit dem anderen Handy. */
+  var ua = navigator.userAgent, ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+  if (ios) {
+    var a = document.getElementById("android"), i = document.getElementById("iphone");
+    a.parentNode.insertBefore(i, a);
+    if (!/Safari/.test(ua) || /CriOS|FxiOS|EdgiOS|Instagram|FBAN|FBAV/.test(ua)) document.getElementById("nicht-safari").hidden = false;
+  }
+</script>
+</body>
+</html>

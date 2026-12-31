@@ -1,10 +1,10 @@
 /* rankit service worker — install + offline shell + notifications */
-const CACHE = "rankit-v90";
+const CACHE = "rankit-v91";
 const ASSETS = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./icon-180.png"];
 
 self.addEventListener("install", (e) => {
   self.skipWaiting();
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS)).catch(() => {}));
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS.map((u) => new Request(u, { cache: "reload" })))).catch(() => {}));
 });
 
 // Nur eigene Speicher raeumen: unter derselben Adresse liegen auch andere Projekte.
@@ -35,7 +35,8 @@ self.addEventListener("fetch", (e) => {
 
   if (istAppKern(e.request, url)) {
     e.respondWith(
-      fetch(e.request)
+      // no-cache: GitHub erlaubt sonst zehn Minuten alten Stand aus dem Browserspeicher
+      fetch(e.request, { cache: "no-cache" })
         .then((antwort) => {
           const kopie = antwort.clone();
           caches.open(CACHE).then((c) => c.put(e.request, kopie)).catch(() => {});

@@ -1654,11 +1654,17 @@ function begehbarkeit(W){
       gleich("Der Puls wird nach Dauer gewichtet", s.puls, 140);
       gleich("Belastung ist Anstrengung mal Minuten", Math.round(s.last), 400);
       W.go("me"); W.leistungRaum("4w"); var ls = $("blatt-b");
-      pruefe("15 km jetzt gegen 15 km davor sind plus minus null", /15 km\s*±0 %/.test(ls.innerText), ls.innerText.slice(0,260));
+      pruefe("15 km jetzt gegen 15 km davor sind plus minus null", /15 km[\s›]*Genauso wie davor/.test(ls.innerText), ls.innerText.slice(0,260));
+      pruefe("Oben steht in einem Satz, was war", /4 Wochen hast du an 3 Tagen trainiert/.test(ls.querySelector(".ls-satz").innerText), ls.querySelector(".ls-satz").innerText);
+      pruefe("Zu jedem Wert steht, was er bedeutet", ls.querySelectorAll(".lw").length>=8 && [].every.call(ls.querySelectorAll(".lw-t"), function(x){ return x.textContent.length>25; }), ls.querySelectorAll(".lw").length+" Werte");
+      gleich("Das Lauftempo mischt nur Laeufe", [s.tempo, W.lsSumme([{ uebung:"Radfahren", strecke:30, dauer:3600, am:new Date().toISOString() }]).tempo], [300, 0]);
+      gleich("Vergleiche stehen in Worten", [["tempo",300,308],["km",12,10],["puls",140,150],["tage",3,4]].map(function(x){ return W.lsVergleich(x[0],x[1],x[2]).replace(/<[^>]+>/g,"").trim(); }), ["8 Sek. schneller als davor.","20 % mehr als davor.","7 % niedriger als davor.","1 Tag weniger als davor."]);
+      W.leistungMass("puls"); gleich("Antippen klappt den Verlauf auf, noch einmal zu", [ls.querySelectorAll(".lw.auf").length, /Puls/.test(ls.querySelector(".lw.auf").innerText), (W.leistungMass("puls"), ls.querySelectorAll(".lw.auf").length)], [1, true, 0]);
+      W.lsMass = null; W.leistungRaum("4w");
       pruefe("Aufwaermen zaehlt nicht als Arbeitssatz", /Brust\s*1/.test(ls.querySelector(".ls-muskeln").innerText), ls.querySelector(".ls-muskeln").innerText);
       gleich("Vier Wochen sind vier Balken", ls.querySelectorAll(".ls-balken button").length, 4);
       gleich("Die Balken ergeben zusammen den Zeitraum", W.lsEimer(W.saetzeVon()).reduce(function(a,b){ return a+b.s.km; },0), 15);
-      W.leistungRaum("3m"); pruefe("Ohne vollen Zeitraum davor kein Vergleich", !ls.querySelector(".ls-gitter i"), "");
+      W.leistungRaum("3m"); pruefe("Ohne vollen Zeitraum davor kein Vergleich", !ls.querySelector(".lw-v"), "");
       gleich("Ein Jahr sind zwoelf Monate", (W.leistungRaum("1j"), ls.querySelectorAll(".ls-balken button").length), 12);
       W.training[0].notiz = "=1+1"; W.training[0].uebung = 'Lauf "Park"';
       var tab = W.tabelleText();
@@ -1702,8 +1708,15 @@ function begehbarkeit(W){
       gleich("Uhr: beim zweiten Mal kommt nichts doppelt, Abgewaehltes ohne Haken", W.uhrFunde.map(function(x){ return [x.t.id, x.an]; }), [[id(2),false],[id(4),false]]);
       W.closeSheetModal(); W.training[0].weg = true; W.uhrZeigen(d);
       pruefe("Uhr: Geloeschtes kommt nicht zurueck", !W.uhrFunde.some(function(x){ return x.t.id===id(1); }), "");
-      W.uhrZeigen({ fehler:"rechte" }); pruefe("Uhr: ohne Erlaubnis steht da, was zu tun ist", /Erlaubnis|iPhone|Verstanden/.test($("blatt-b").innerText), "");
+      W.uhrZeigen({ fehler:"rechte" }); pruefe("Uhr: ohne Erlaubnis steht da, was zu tun ist", /darf noch nichts lesen.*Health Connect öffnen/.test($("uhr-info").textContent), "");
       W.uhrBlatt(); W.closeSheetModal();
+      gleich("Apps: bekannt wird der Name, fremde Namen bleiben draussen", ["com.strava","com.fitbit.FitbitMobile","com.sec.android.app.shealth","Apple Watch von Lisa","Lisas Tagebuch",undefined].map(W.appVon), ["Strava","Fitbit","Samsung Health","Apple Watch",null,null]);
+      W.training = []; W.localStorage.removeItem("rankit_uhr_gesehen_"+W.myUserId);
+      W.uhrZeigen({ trainings:[{ id:id(1), art:33, am:vor(2,8), dauer:1800, meter:5200, quelle:"com.strava" }, { id:id(2), art:33, am:vor(2,8), dauer:1790, meter:5190, puls:150, kcal:400, quelle:"com.sec.android.app.shealth" }] });
+      gleich("Apps: von zwei gleichen Laeufen gewinnt der mit Puls", W.uhrFunde.map(function(x){ return x.an; }), [false,true]);
+      $("uhr-los").click(); gleich("Apps: die Herkunft kommt mit", W.training[0].extra.von, "Samsung Health");
+      W.satzBlatt(null, id(2)); W.satzSpeichern(); gleich("Apps: und bleibt beim Aendern erhalten", W.training[0].extra.von, "Samsung Health"); W.closeSheetModal();
+      W.go("home"); W.go("me"); pruefe("Apps: im Tagebuch stehen Werte mit Namen", /150\s*Puls im Schnitt/.test($("profile").innerText) && /Übernommen aus Samsung Health/.test($("profile").innerText), "");
       W.localStorage.removeItem("rankit_uhr_gesehen_"+W.myUserId); W.localStorage.removeItem("rankit_uhr_an");
       W.localStorage.removeItem("rankit_training_"+W.myUserId); W.localStorage.removeItem("rankit_koerper_"+W.myUserId);
       W.training = []; W.koerper = []; W.sb = sbVor; W.go("home");
@@ -3028,6 +3041,80 @@ function begehbarkeit(W){
   knopfPruefung(W, "Leere Startseite", leerHeim);
 }
 
+/* ---------- Dateien aus anderen Apps ----------
+   Die Dateien werden hier Byte fuer Byte gebaut, damit nichts Privates
+   im Projekt liegt. */
+function dateiPruefungen(W){
+  gruppe("Dateien aus anderen Apps");
+  var sbVor = W.sb, sag = function(){}, vorher = W.training, vorherK = W.koerper; W.sb = null; W.trainingVon = W.koerperVonWem = W.myUserId; W.training = []; W.koerper = [];
+  W.localStorage.removeItem("rankit_uhr_gesehen_"+W.myUserId); W.localStorage.removeItem("rankit_uhr_an");
+  function text(t){ return new TextEncoder().encode(t); }
+  function druck(b, art){ return new Response(new Blob([b]).stream().pipeThrough(new CompressionStream(art))).arrayBuffer().then(function(x){ return new Uint8Array(x); }); }
+  function zip(liste){       /* [Name, Bytes] */
+    return Promise.all(liste.map(function(x){ return druck(x[1],"deflate-raw"); })).then(function(zu){
+      var teile = [], verz = [], ab = 0;
+      liste.forEach(function(x,i){ var n = text(x[0]), l = new DataView(new ArrayBuffer(30)), c = new DataView(new ArrayBuffer(46));
+        l.setUint32(0,0x04034b50,true); l.setUint16(8,8,true); l.setUint16(26,n.length,true);       /* Groessen fehlen hier, wie bei Apple */
+        c.setUint32(0,0x02014b50,true); c.setUint16(10,8,true); c.setUint32(20,zu[i].length,true); c.setUint32(24,x[1].length,true); c.setUint16(28,n.length,true); c.setUint32(42,ab,true);
+        teile.push(l.buffer,n,zu[i]); verz.push(c.buffer,n); ab += 30+n.length+zu[i].length; });
+      var gross = verz.reduce(function(a,b){ return a+b.byteLength; },0), e = new DataView(new ArrayBuffer(22));
+      e.setUint32(0,0x06054b50,true); e.setUint16(10,liste.length,true); e.setUint32(12,gross,true); e.setUint32(16,ab,true);
+      return new Blob(teile.concat(verz,[e.buffer])); });
+  }
+  function fit(start){       /* Kopf, Satzbeschreibung, eine Zusammenfassung */
+    var f = [[2,4,start-631065600],[8,4,1805000],[9,4,523400],[11,2,412],[16,1,151],[17,1,178],[22,2,65535],[5,1,1],[6,1,0]], d = new DataView(new ArrayBuffer(200)), p = 12;
+    d.setUint8(0,12); [46,70,73,84].forEach(function(x,i){ d.setUint8(8+i,x); });
+    d.setUint8(p,0x40); d.setUint16(p+3,18,true); d.setUint8(p+5,f.length); p += 6;
+    f.forEach(function(x){ d.setUint8(p,x[0]); d.setUint8(p+1,x[1]); p += 3; });
+    d.setUint8(p++,0); f.forEach(function(x){ x[1]===4 ? d.setUint32(p,x[2],true) : x[1]===2 ? d.setUint16(p,x[2],true) : d.setUint8(p,x[2]); p += x[1]; });
+    d.setUint32(4,p-12,true); return new Uint8Array(d.buffer.slice(0,p+2));
+  }
+  function tag(n){ return W.tagWert(Date.now()-n*864e5); }
+  var ab = Math.floor(Date.now()/1000)-3*86400;
+  var spur = '<?xml version="1.0"?><gpx creator="StravaGPX" version="1.1" xmlns="http://www.topografix.com/GPX/1/1" xmlns:x="http://www.garmin.com/xmlschemas/TrackPointExtension/v1"><trk><name>Runde</name><type>cycling</type><trkseg>'
+    + [[52.5,40,140,0],[52.509,41,150,120],[52.518,60,160,240]].map(function(q){ return '<trkpt lat="'+q[0]+'" lon="13.4"><ele>'+q[1]+'</ele><time>'+new Date((ab+86400+q[3])*1000).toISOString()+'</time><extensions><x:TrackPointExtension><x:hr>'+q[2]+'</x:hr></x:TrackPointExtension></extensions></trkpt>'; }).join("")+'</trkseg></trk></gpx>';
+  var apple = '<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE HealthData [\n<!ELEMENT Workout ANY>\n]>\n<HealthData locale="de_DE">\n'
+    + ' <Record type="HKQuantityTypeIdentifierHeartRate" unit="count/min" startDate="'+tag(1)+' 08:00:00 +0100" value="99"/>\n'
+    + ' <Record type="HKQuantityTypeIdentifierBodyMass" sourceName="Waage" unit="kg" startDate="'+tag(1)+' 07:00:00 +0100" endDate="x" value="80.4"/>\n'
+    + ' <Record type="HKQuantityTypeIdentifierBodyMass" sourceName="Waage" unit="kg" startDate="2019-01-01 07:00:00 +0100" endDate="x" value="99"/>\n'
+    + ' <Record type="HKQuantityTypeIdentifierBodyFatPercentage" unit="%" startDate="'+tag(1)+' 07:00:00 +0100" value="0.18"/>\n'
+    + [["Uhr","AsleepCore","00:00","04:00"],["Uhr","AsleepDeep","04:00","07:00"],["Uhr","InBed","00:00","09:00"],["Handy","AsleepUnspecified","00:00","06:00"]].map(function(q){
+        return ' <Record type="HKCategoryTypeIdentifierSleepAnalysis" sourceName="'+q[0]+'" startDate="'+tag(1)+' '+q[2]+':00 +0100" endDate="'+tag(1)+' '+q[3]+':00 +0100" value="HKCategoryValueSleepAnalysis'+q[1]+'"/>\n'; }).join("")
+    + ' <Workout workoutActivityType="HKWorkoutActivityTypeRunning" duration="31.5" durationUnit="min" sourceName="Apple Watch von Lisa" startDate="'+tag(2)+' 18:02:11 +0100" endDate="'+tag(2)+' 18:33:41 +0100">\n'
+    + '  <MetadataEntry key="HKElevationAscended" value="3500 cm"/>\n  <WorkoutStatistics type="HKQuantityTypeIdentifierActiveEnergyBurned" sum="1673.6" unit="kJ"/>\n'
+    + '  <WorkoutStatistics type="HKQuantityTypeIdentifierHeartRate" average="148.6" minimum="90" maximum="171" unit="count/min"/>\n  <WorkoutStatistics type="HKQuantityTypeIdentifierDistanceWalkingRunning" sum="5.5" unit="km"/>\n </Workout>\n'
+    + ' <Workout workoutActivityType="HKWorkoutActivityTypeYoga" duration="45" durationUnit="min" sourceName="Strava" startDate="'+tag(4)+' 18:00:00 +0100" endDate="x"/>\n'
+    + ' <Workout workoutActivityType="HKWorkoutActivityTypeRunning" duration="45" durationUnit="min" startDate="2019-01-01 18:00:00 +0100" endDate="x"/>\n</HealthData>\n';
+  return W.dateiLesen(new Blob([fit(ab)]), sag).then(function(x){
+    gleich("FIT: Lauf mit Strecke, Zeit und Puls, Ungemessenes fehlt", x.trainings[0], { art:33, am:new Date(ab*1000).toISOString(), dauer:1805, meter:5234, kcal:412, puls:151, pulsMax:178, hoehe:undefined });
+    return W.dateiLesen(new Blob([spur]), sag);
+  }).then(function(x){
+    var t = x.trainings[0]; gleich("GPX: Sportart, Puls und Anstieg kommen mit", [t.art, t.dauer, t.puls, t.pulsMax, t.hoehe, W.appVon(t.quelle)], [4,240,150,160,20,"Strava"]);
+    return Promise.all([druck(fit(ab),"gzip"), zip([["export/activities/99.gpx", text(spur)]])]);
+  }).then(function(b){
+    return Promise.all([zip([["export/activities/100.fit.gz", b[0]],["export/activities/99.gpx", text(spur)],["export/profile.csv", text("a,b")],["export/activities/98.fit", text("kaputt")]]).then(function(z){ return W.dateiLesen(z, sag); })]);
+  }).then(function(x){
+    gleich("ZIP: das Strava-Archiv wird ausgepackt, Kaputtes haelt nicht auf", x[0].trainings.map(function(t){ return t.art; }), [33,4]);
+    return zip([["apple_health_export/export_cda.xml", text("<x/>")],["apple_health_export/Export.xml", text(apple)]]);
+  }).then(function(z){
+    W.go("me"); W.uhrBlatt(); return W.dateienHolen([z]).then(function(){
+      gleich("Apple Health: Trainings der letzten 90 Tage", W.uhrFunde.map(function(x){ return [x.t.uebung, x.t.strecke, x.t.dauer, x.t.extra]; }),
+        [["Laufen",5.5,1890,{ puls:149, pulsMax:171, kcal:400, hoehe:35, von:"Apple Watch" }],["Yoga",null,2700,{ von:"Strava" }]]);
+      gleich("Apple Health: Gewicht, Fett und Schlaf ohne Doppeltes", W.uhrTage.map(function(k){ return [k.tag, k.gewicht, k.kfa, k.schlaf]; }), [[tag(1),80.4,18,7]]);
+      D_klick(W, "uhr-los"); gleich("Apple Health: landet im Tagebuch", [W.saetzeVon().length, W.koerperHolen().length, !W.merker("uhr_an")], [2,1,true]);
+      W.uhrBlatt(); return W.dateienHolen([z]); });
+  }).then(function(){
+    gleich("Dieselbe Datei noch einmal bringt nichts doppelt", W.saetzeVon().length, 2);
+    pruefe("Jede Kennung passt in die Datenbank", W.saetzeVon().every(function(t){ return /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(t.id); }), W.saetzeVon()[0].id);
+    W.uhrBlatt(); return W.dateienHolen([new Blob([text("Einkaufsliste")])]);
+  }).then(function(){
+    pruefe("Eine falsche Datei wird erklaert statt verschluckt", /kein Training/.test(W.document.getElementById("uhr-info").textContent), W.document.getElementById("uhr-info").textContent);
+    ["training_","koerper_","uhr_gesehen_"].forEach(function(k){ W.localStorage.removeItem("rankit_"+k+W.myUserId); });
+    W.training = vorher; W.koerper = vorherK; W.sb = sbVor; W.closeSheetModal();
+  });
+}
+function D_klick(W, id){ W.document.getElementById(id).click(); }
+
 /* ---------- Lauf ---------- */
 window.addEventListener("load", function(){
   var rahmen = document.getElementById("app");
@@ -3066,7 +3153,8 @@ window.addEventListener("load", function(){
         pruefe("Die Simulation lief bis zum Ende durch", false,
           (e && e.message ? e.message : String(e)) + (e && e.stack ? " — " + e.stack.split("\n")[1] : ""));
       }
-      zeichne();
+      /* Dateien werden nebenher gelesen, darum erst danach zeichnen */
+      dateiPruefungen(W).catch(function(e){ gruppe("Abbruch"); pruefe("Dateien aus Apps liefen durch", false, e.message+" "+(e.stack||"").split("\n")[1]); }).then(zeichne);
     }, 1400);
   }, 100);
 });

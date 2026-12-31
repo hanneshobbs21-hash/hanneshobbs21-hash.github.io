@@ -135,7 +135,7 @@ function abbruch(text){
 /* ---------- Netz-Attrappe: nimmt alles an, gibt nichts zurück ---------- */
 function netzAttrappe(){
   var kette = {};
-  ["select","insert","update","upsert","delete","eq","neq","in","or","limit","order","single","gte","lte"]
+  ["select","insert","update","upsert","delete","eq","neq","in","or","limit","order","single","gte","lte","range","ilike"]
     .forEach(function(m){ kette[m] = function(){ return kette; }; });
   kette.then = function(f){ try{ f({ data: [], error: null }); }catch(e){} return kette; };
   return {
@@ -152,6 +152,7 @@ function netzAttrappe(){
 /* ---------- Die erfundene Welt ---------- */
 function welt(W){
   W.setzeEinfach(false);      /* die volle App; die einfache Ansicht wird eigens geprueft */
+  W.loadDataEcht = W.loadDataEcht || W.loadData;
   W.loadData = function(){};                    /* kein Nachladen mehr */
   W.sb = netzAttrappe();
   W.challenges.length = 0;
@@ -163,7 +164,7 @@ function welt(W){
   W.beitragende = {}; W.platzStand = {};
   W.followState = {}; W.followerCount = {};
 
-  W.myUserId = "u-ich";
+  W.myUserId = "u-ich"; W.geladen = "u-ich";      /* geladen, nur eben erfunden */
   W.myProfile.display_name = "Du";
   W.myProfile.kontoTyp = "person";
   W.myProfile.vereinId = "v-tsv";
@@ -1717,9 +1718,93 @@ function begehbarkeit(W){
       $("uhr-los").click(); gleich("Apps: die Herkunft kommt mit", W.training[0].extra.von, "Samsung Health");
       W.satzBlatt(null, id(2)); W.satzSpeichern(); gleich("Apps: und bleibt beim Aendern erhalten", W.training[0].extra.von, "Samsung Health"); W.closeSheetModal();
       W.go("home"); W.go("me"); pruefe("Apps: im Tagebuch stehen Werte mit Namen", /150\s*Puls im Schnitt/.test($("profile").innerText) && /Übernommen aus Samsung Health/.test($("profile").innerText), "");
+      /* Was beim ersten Mal fehlte, wird nachgetragen, und zwar nur das */
+      W.closeSheetModal(); W.lobZu(); W.localStorage.removeItem("rankit_uhr_gesehen_"+W.myUserId);
+      W.training = [{ id:id(1), uebung:"Laufen", strecke:5.2, dauer:1800, am:vor(2,8), extra:{ von:"Strava", kcal:399 } }];
+      W.uhrZeigen({ trainings:[{ id:id(1), art:33, am:vor(2,8), dauer:1800, meter:5200, kcal:410, puls:151, takt:166, quelle:"com.strava" }] });
+      gleich("Uhr: ein lueckenhaftes Training wird zum Ergaenzen angeboten", [W.uhrFunde.length, W.uhrFunde[0].plus, $("uhr-los").textContent], [1, { puls:151, takt:166 }, "1 Training ergänzen"]);
+      $("uhr-los").click(); gleich("Uhr: nachgetragen, ohne etwas zu ueberschreiben", [W.training.length, W.training[0].extra], [1, { von:"Strava", kcal:399, puls:151, takt:166 }]);
+      /* Morgens und abends laufen sind zwei Laeufe */
+      W.uhrZeigen({ trainings:[{ id:id(2), art:33, am:vor(2,19), dauer:1500, meter:4000, quelle:"com.strava" }, { id:id(3), art:33, am:vor(2,8), dauer:1790, meter:5190, puls:150, quelle:"com.garmin.android.apps.connectmobile" }] });
+      gleich("Uhr: der Lauf am Abend ist neu, der gleiche vom Morgen nicht", W.uhrFunde.map(function(x){ return [x.t.id, x.an]; }), [[id(2),true],[id(3),false]]);
+      W.closeSheetModal(); W.training = [];
+      W.uhrZeigen({ rechte:{ EXERCISE:true, HEART_RATE:true, SLEEP:false }, trainings:[{ id:id(4), art:58, am:vor(3,8), dauer:1800, meter:5000, quelle:"com.strava", titel:"Morgenlauf am See", notiz:"schoen" }] });
+      pruefe("Uhr: was nicht freigegeben ist, steht mit Namen da", /Noch nicht freigegeben: Schlaf/.test($("blatt-b").innerText) && /Kein Puls von Strava/.test($("blatt-b").innerText), $("blatt-b").innerText);
+      gleich("Uhr: der Titel hilft bei unbekannter Art und wird zur Notiz", [W.uhrFunde[0].t.uebung, W.uhrFunde[0].t.notiz], ["Laufen","Morgenlauf am See: schoen"]);
+      $("uhr-los").click(); pruefe("Uhr: danach kommt das Lob", $("lob").classList.contains("show") && /Der Anfang ist gemacht/.test($("lob-in").textContent), $("lob-in").textContent);
+      W.lobZu();
+      gleich("Uhr: mit zwei Konten auf einem Handy wird es wiedererkannt", (function(){ W.training = [{ id:W.kennungAus(W.myUserId+"|"+id(5)), uebung:"Laufen", strecke:3, dauer:900, am:vor(9,8), extra:{ puls:140, kcal:200 } }];
+        return W.uhrLesen({ trainings:[{ id:id(5), art:33, am:vor(9,8), dauer:900, meter:3000, puls:140, kcal:200 }] }).liste.length; })(), 0);
+      var hundert = []; for(var h=0;h<160;h++) hundert.push({ id:("0000"+h).slice(-4)+"0000-aaaa-4bbb-8ccc-0123456789ab", art:33, am:new Date(Date.now()-(h+1)*36e5*8).toISOString(), dauer:600, meter:2000 });
+      W.training = hundert.slice(0,100).map(function(x){ return { id:x.id, uebung:"Laufen", strecke:2, dauer:600, am:x.am }; });
+      gleich("Uhr: erst Bekanntes heraus, dann kuerzen", [W.uhrLesen({ trainings:hundert }).liste.length, W.uhrLesen({ trainings:hundert, mehr:3 }).mehr], [60, 3]);
+      W.training = [];
+      gleich("Uhr: Krafttraining bekommt keine Strecke, der Lauf schon", W.uhrLesen({ trainings:[{ id:id(1), art:45, am:vor(2,8), dauer:3600, meter:320 }, { id:id(2), art:33, am:vor(3,8), dauer:3600, meter:9000 }] }).liste.map(function(x){ return x.t.strecke; }), [null, 9]);
+      gleich("Lange Dauer passt in eine Zeile", W.summeTeile({ tage:1, zeit:8160, saetze:0 }).filter(function(x){ return x[1]==="Dauer"; })[0][0], "2:16 Std.");
+      /* Die Bruecke der Android-App */
+      var gerufen = null, huelleVor = W.HUELLE; W.HUELLE = { uhrGeht:function(){ return true; }, uhr:function(x){ gerufen = JSON.parse(x); }, ruettel:function(a){ gerufen = a; } };
+      W.training = [{ id:"voll", uebung:"Laufen", dauer:9, am:vor(1,1), extra:{ puls:1, kcal:1 } }, { id:"halb", uebung:"Laufen", dauer:9, am:vor(1,2), extra:{ puls:1 } }];
+      W.uhrHolen(); gleich("Bruecke: nur Vollstaendiges wird uebersprungen", gerufen, { fragen:false, fertig:["voll"] });
+      W.huelle("uhr-stand", { was:"werte", n:3, von:12 }); gleich("Bruecke: der Stand laeuft mit", [$("ul-zahl").textContent, $("ul-was").textContent, D.querySelectorAll("#uhr-lauf .fertig").length], ["3","von 12 Trainings",2]);
+      W.huelle("uhr-da", { gesamt:0, tage:90, trainings:[], koerper:[] }); pruefe("Bruecke: nichts gefunden wird erklaert", /letzten 90 Tagen nichts/.test($("uhr-info").textContent), "");
+      W.closeSheetModal(); W.training = []; W.huelle("uhr-da", { still:true, trainings:[{ id:id(6), art:33, am:vor(0,0), dauer:900, meter:3000, quelle:"com.strava" }] });
+      pruefe("Bruecke: Neues steht als Karte da, eingetragen ist nichts", W.training.length===0 && /Ein neues Training/.test($("profile").textContent) && !$("blattmodal").classList.contains("show"), "");
+      W.uhrNeu = null; W.merker("ruettel_aus", true); gerufen = null; W.ruettel("gut"); var stumm = gerufen; W.localStorage.removeItem("rankit_ruettel_aus"); W.ruettel("gut");
+      gleich("Vibration laesst sich ausschalten", [stumm, gerufen], [null, "gut"]);
+      W.huelle("raender", "31,24"); gleich("Die App nennt die Raender", ["--rand-oben","--rand-unten"].map(function(x){ return D.documentElement.style.getPropertyValue(x); }), ["31px","24px"]);
+      D.documentElement.style.removeProperty("--rand-oben"); D.documentElement.style.removeProperty("--rand-unten"); W.HUELLE = huelleVor;
+      /* Lob */
+      W.closeSheetModal(); W.myProfile.display_name = "Maik";
+      function e(tage, u, g, w, km, dauer){ return { id:W.neueKennung(), uebung:u, gewicht:g, wdh:w||null, strecke:km||null, dauer:dauer||null, am:vor(tage, 0) }; }
+      function lobe(l){ W.training = l; return W.lobDaten(W.tagWert(new Date())); }
+      var d1 = lobe([e(3,"Bankdrücken",80,8), e(0,"Bankdrücken",85,8), e(0,"Dips",0,12)]);
+      gleich("Lob: ein Bestwert steht vorn, mit dem alten daneben", [d1.kopf, d1.dinge[0].t, d1.dinge[0].u, d1.stark], ["Neuer Bestwert, Maik!","Bankdrücken: 85 kg × 8","Bisher 80 kg × 8",true]);
+      var d2 = lobe([e(3,"Bankdrücken",80,8), e(3,"Bankdrücken",80,8), e(0,"Bankdrücken",60,5)]);
+      pruefe("Lob: war es weniger, steht das nirgends", !d2.stark && !/weniger|−|schlechter|Bankdrücken: /.test(JSON.stringify(d2)), JSON.stringify(d2));
+      gleich("Lob: das erste Training", lobe([e(0,"Laufen",0,0,5,1800)]).kopf, "Der Anfang ist gemacht, Maik!");
+      gleich("Lob: nach langer Pause", lobe([e(30,"Dips",0,12), e(0,"Dips",0,8)]).kopf, "Schön, dass du wieder da bist, Maik!");
+      gleich("Lob: schnelleres Tempo zaehlt auch bei gleicher Strecke", lobe([e(2,"Laufen",0,0,5,1800), e(0,"Laufen",0,0,5,1700)]).dinge[0].t, "Laufen: 5:40 /km");
+      W.training = []; W.go("me"); W.satzBlatt("Bankdrücken"); W.feldSetzen("tr-g",80); W.feldSetzen("tr-w",8); W.satzSpeichern();
+      pruefe("Nach dem ersten Satz gibt es einen Abschluss", $("tr-fertig").style.display==="" && $("tr-fertig").textContent==="Fertig für heute", $("tr-fertig").outerHTML);
+      $("tr-fertig").click(); pruefe("Der Abschluss zeigt das Lob und schliesst das Blatt", $("lob").classList.contains("show") && !$("blattmodal").classList.contains("show") && /640/.test($("lob-in").textContent), $("lob-in").textContent);
+      W.lobZu(); gleich("Danach heisst der Knopf Rueckblick", D.querySelector(".tb-fertig").textContent, "Rückblick ansehen");
+      W.satzNochmal("Bankdrücken"); gleich("Kommt noch ein Satz dazu, ist der Tag wieder offen", D.querySelector(".tb-fertig").textContent, "Training abschließen");
+      W.satzBlatt(); W.satzArt("strecke","Laufen"); W.feldSetzen("tr-km",5); W.feldSetzen("tr-min",28); W.satzSpeichern();
+      pruefe("Ein Lauf ist eine ganze Einheit: Lob sofort", $("lob").classList.contains("show"), ""); W.lobZu();
+      /* Waehrend ein Eintrag offen ist, ersetzt der Abgleich die Liste */
+      W.satzBlatt(null, W.training[0].id); W.training = W.training.map(function(x){ return JSON.parse(JSON.stringify(x)); }); W.feldSetzen("tr-w",9); W.satzSpeichern();
+      gleich("Aendern trifft den Eintrag auch nach einem Abgleich", [W.training.length, W.training[0].wdh, Object.keys(W.training).length], [3, 9, 3]);
+      W.closeSheetModal(); W.localStorage.removeItem("rankit_fertig_"+W.myUserId); W.myProfile.display_name = "Du";
+      gleich("Arten aus Text", ["Morning Run","Runde im Park","Langlauf","Eislaufen","Laufband","Skitour","trail_running","Radtour"].map(W.artAus), [33,0,101,23,34,38,33,4]);
       W.localStorage.removeItem("rankit_uhr_gesehen_"+W.myUserId); W.localStorage.removeItem("rankit_uhr_an");
       W.localStorage.removeItem("rankit_training_"+W.myUserId); W.localStorage.removeItem("rankit_koerper_"+W.myUserId);
       W.training = []; W.koerper = []; W.sb = sbVor; W.go("home");
+    })();
+    /* ---- Mitmachen ohne Foto, beendete Ranks, Chats ---- */
+    (function(){
+      function $(x){ return D.getElementById(x); }
+      var sbVor = W.sb, gesendet = null, vorherCh = W.challenges.slice(), geburt = W.myProfile.geburtstag, msgVor = W.messagesData;
+      function k(x){ return { then:function(f){ f(x); return k(x); } }; }
+      function rank(id, titel, ende){ W.challenges.push({ id:id, title:titel, unit:"kg", dir:"high", cat:"fitness", icon:"*", desc:"", rules:"", visibility:"welt", joinMode:"offen", createdBy:"u-lea", scoreMode:"zahl", cover:null, endsAt:ende||null, spontan:false }); }
+      rank(951,"Erster"); rank(952,"Zweiter"); rank(953,"Vorbei", new Date(Date.now()-1000).toISOString()); W.datenGeaendert();
+      W.myProfile.geburtstag = "1990-01-01"; W.myProfile.jugendlich = false;
+      W.sb = { from:function(tab){ return { insert:function(z){ if(tab==="clips") gesendet = z; return { select:function(){ return { single:function(){ return k({ data:{ id:5555 }, error:null }); } }; }, then:k({ error:null }).then }; },
+        upsert:function(){ return k({ error:null }); }, select:function(){ var e = { eq:function(){ return e; }, order:function(){ return e; }, limit:function(){ return e; }, then:k({ data:[], error:null }).then }; return e; } }; }, rpc:function(){ return k({ data:null, error:null }); } };
+      W.openJoinRank(952); W.buildChSelect(); gleich("Der gewaehlte Rank bleibt, wenn die Liste neu gebaut wird", $("u-ch").value, "952");
+      pruefe("Ein beendeter Rank steht nicht zur Wahl", ![].some.call($("u-ch").options, function(o){ return o.value==="953"; }), "");
+      gleich("Komma, Punkt und Quatsch", ["82,5","82.5","1.234,5","abc",""].map(function(x){ $("u-val").value = x; return W.ergebnisWert(); }).map(String), ["82.5","82.5","1234.5","NaN","NaN"]);
+      $("u-val").value = "82,5"; gleich("Ohne Foto und Video ist kein Nachweis da", W.beweisArt(), "");
+      W.submitUpload(); pruefe("Eintragen geht ohne Foto und Video, sofort sichtbar", gesendet && gesendet.value===82.5 && gesendet.published===true && !gesendet.video_url && !gesendet.image_url, JSON.stringify(gesendet));
+      W.closeUpload();
+      W.go("home"); W.openJoinRank(953); pruefe("In einen beendeten Rank kommt man nicht hinein", !$("modal").classList.contains("show"), "");
+      /* Chats */
+      var kaputt = true; W.messagesData = [{ id:1, from_id:"u-lea", to_id:"u-ich", text:"Hallo", read:true, created_at:new Date(Date.now()-6e4).toISOString() }]; W.chatRequests = [];
+      W.sb = { from:function(){ return { insert:function(){ return { select:function(){ return { single:function(){ return k(kaputt ? { error:{ message:"weg" } } : { data:{ id:9 }, error:null }); } }; } }; }, update:function(){ var e = { eq:function(){ return e; }, then:k({ error:null }).then }; return e; }, upsert:function(){ return k({ error:null }); } }; } };
+      W.go("chats"); W.openThread("u-lea"); $("msg-input").value = "halb getippt"; W.messagesData.push({ id:2, from_id:"u-lea", to_id:"u-ich", text:"Noch was", read:false, created_at:new Date().toISOString() }); W.renderThread();
+      gleich("Halb Getipptes bleibt stehen, wenn etwas ankommt", $("msg-input").value, "halb getippt");
+      W.sendMessage(); pruefe("Nicht angekommen steht dran", /Nicht gesendet/.test($("chats").innerText), $("chats").innerText);
+      kaputt = false; W.nochmalSenden(W.messagesData.length-1); pruefe("Noch einmal senden hilft", !/Nicht gesendet/.test($("chats").innerText) && /halb getippt/.test($("chats").innerText), $("chats").innerText);
+      W.messagesData = msgVor; W.threadUser = null; W.challenges.length = 0; vorherCh.forEach(function(c){ W.challenges.push(c); }); W.datenGeaendert(); W.myProfile.geburtstag = geburt; W.sb = sbVor; W.go("home");
     })();
     /* ---- Dein Profil ---- */
     (function(){
@@ -1896,7 +1981,7 @@ function begehbarkeit(W){
     W.sb = sbWar; W.closeSheetModal();
     W.go("settings");
     pruefe("Einstellungen auf das Noetige gekuerzt",
-      D.querySelectorAll("#settings .set-row").length <= 8 && /Abmelden/.test(D.getElementById("settings").innerText)
+      D.querySelectorAll("#settings .set-row").length <= 9 && /Abmelden/.test(D.getElementById("settings").innerText)
         && /Konto löschen/.test(D.getElementById("settings").innerText), "");
     W.go("home");
     /* Ohne Konto: die Haustuer */
@@ -1930,7 +2015,7 @@ function begehbarkeit(W){
     D.querySelector("#login-msg button").click();
     pruefe("Die Mail geht noch mal raus", auftrag.type === "signup" && auftrag.email === "a@b.de", "");
     var ladenWar = W.loadData, meinWar = JSON.stringify(W.myProfile); W.loadData = function(){};
-    W.sb = { from:function(){ return {
+    W.sb = { rpc:function(){ return sofort({ error:{ code:"PGRST202" } }); }, from:function(){ return {
       select:function(){ return { eq:function(){ return { single:function(){ return sofort({ data:profil }); } }; } }; },
       update:function(z){ geaendert.push(z); for(var k in z) profil[k] = z[k]; return { eq:function(){ return sofort({ error:null }); } }; } }; } };
     W.myUserId = "neu1"; W.anmeldeAngaben = { display_name:"Neuling", nickname:"Neuling", konto_typ:"person", jugendlich:true, handle:"fremd" };
@@ -3109,8 +3194,48 @@ function dateiPruefungen(W){
     W.uhrBlatt(); return W.dateienHolen([new Blob([text("Einkaufsliste")])]);
   }).then(function(){
     pruefe("Eine falsche Datei wird erklaert statt verschluckt", /kein Training/.test(W.document.getElementById("uhr-info").textContent), W.document.getElementById("uhr-info").textContent);
+    /* Ein FIT-Kopf mit Zahlen ueber 127 davor: als Text gelesen verrutscht ".FIT" */
+    var fit = new Uint8Array(14); fit.set([14,0x20,0xc3,0xa9,0,0,0,0,0x2e,0x46,0x49,0x54]);
+    return W.dateiLesen(new Blob([fit]), sag).then(function(x){ return Array.isArray(x.trainings) && !x.fehler; }, function(){ return false; });
+  }).then(function(gut){
+    pruefe("FIT wird an den Bytes erkannt, nicht am Text", gut, "");
+    /* Mehr als tausend Zeilen */
+    var zeilen = [], seiten = []; for(var i=0;i<2500;i++) zeilen.push({ id:i });
+    return W.allesHolen(function(){ return { range:function(a,b){ seiten.push([a,b]); return Promise.resolve({ data:zeilen.slice(a,b+1), error:null }); } }; }).then(function(a){
+      gleich("Alle Saetze kommen, auch ueber tausend", [a.data.length, seiten], [2500, [[0,999],[1000,1999],[2000,2999]]]); });
+  }).then(function(){
+    /* Ein krummer Eintrag haelt die anderen nicht auf; fremde Kennung bekommt eine eigene */
+    var da = [], l = [{ id:"a" }, { id:"krumm" }, { id:"fremd" }];
+    W.sb = { from:function(){ return { upsert:function(z){ var c = z.some(function(x){ return x.id==="krumm"; }) ? "23514" : z.some(function(x){ return x.id==="fremd"; }) ? "42501" : null;
+      if(!c) da = da.concat(z.map(function(x){ return x.id; })); return Promise.resolve({ error:c ? { code:c } : null }); } }; } };
+    return W.einzelnRetten("training", l.map(function(x){ return { id:x.id }; }), l, "u-ich").then(function(){
+      gleich("Ein krummer Eintrag haelt die anderen nicht auf", [da.length, da[0], l[2].id===W.kennungAus("u-ich|fremd"), !!l[1].fest, !!l[0].fest], [2,"a",true,true,false]); W.sb = null; });
+  }).then(function(){
     ["training_","koerper_","uhr_gesehen_"].forEach(function(k){ W.localStorage.removeItem("rankit_"+k+W.myUserId); });
     W.training = vorher; W.koerper = vorherK; W.sb = sbVor; W.closeSheetModal();
+  });
+}
+/* ---------- Laden ----------
+   Hier laeuft das echte loadData gegen eine erfundene Datenbank. */
+function ladePruefungen(W){
+  gruppe("Laden, auch ohne Netz");
+  var D = W.document, sbVor = W.sb, tab = {}, kaputt = true, geladenVor = W.geladen, einfach = W.EINFACH, namen = [W.profilesByName, W.profilesById, W.idToName];
+  function k(n){ var e = {}; ["select","eq","neq","in","or","is","not","gt","lt","limit","order","gte","lte","single","maybeSingle","range","insert","update","upsert","delete"].forEach(function(m){ e[m] = function(){ return e; }; });
+    e.then = function(f, g){ return Promise.resolve(kaputt ? { data:null, error:{ message:"Failed to fetch" } } : { data:tab[n]||[], error:null }).then(f, g); }; return e; }
+  W.sb = { from:k, rpc:function(){ return k("rpc"); } }; W.setzeEinfach(true); W.geladen = null; W.ladeFehler = false; W.challenges.length = 0; W.go("home");
+  function warte(ms){ return new Promise(function(ja){ setTimeout(ja, ms); }); }
+  pruefe("Vor dem Laden steht nicht, es gaebe nichts", /Einen Moment/.test(D.getElementById("home").innerText) && !/sieben/.test(D.getElementById("home").innerText), D.getElementById("home").innerText);
+  W.loadDataEcht(true);
+  return warte(120).then(function(){
+    pruefe("Ohne Netz steht Keine Verbindung, nicht Die sieben anlegen", /Keine Verbindung/.test(D.getElementById("home").innerText) && !/sieben/.test(D.getElementById("home").innerText), D.getElementById("home").innerText);
+    kaputt = false; tab.profiles = [{ id:"p1", display_name:"Anna", handle:"a1" }, { id:"p2", display_name:"Anna", handle:"a2" }, { id:W.myUserId, display_name:"Du", handle:"ich" }]; W.lastLoad = 0; W.loadDataEcht(true); return warte(200);
+  }).then(function(){
+    gleich("Zwei mit demselben Namen bleiben zwei", [(W.profilesByName["Anna"]||{}).id, (W.profilesByName["Anna 2"]||{}).id], ["p1","p2"]);
+    gleich("Danach gilt es als geladen", W.geladen, W.myUserId);
+    kaputt = true; W.lastLoad = 0; W.loadDataEcht(true); return warte(120);
+  }).then(function(){
+    pruefe("Reisst die Verbindung ab, bleibt der letzte Stand", !!W.profilesByName["Anna 2"], "");
+    W.sb = sbVor; W.geladen = geladenVor; W.ladeFehler = false; W.profilesByName = namen[0]; W.profilesById = namen[1]; W.idToName = namen[2];
   });
 }
 function D_klick(W, id){ W.document.getElementById(id).click(); }
@@ -3154,7 +3279,8 @@ window.addEventListener("load", function(){
           (e && e.message ? e.message : String(e)) + (e && e.stack ? " — " + e.stack.split("\n")[1] : ""));
       }
       /* Dateien werden nebenher gelesen, darum erst danach zeichnen */
-      dateiPruefungen(W).catch(function(e){ gruppe("Abbruch"); pruefe("Dateien aus Apps liefen durch", false, e.message+" "+(e.stack||"").split("\n")[1]); }).then(zeichne);
+      dateiPruefungen(W).catch(function(e){ gruppe("Abbruch"); pruefe("Dateien aus Apps liefen durch", false, e.message+" "+(e.stack||"").split("\n")[1]); })
+        .then(function(){ return ladePruefungen(W); }).catch(function(e){ gruppe("Abbruch"); pruefe("Laden lief durch", false, e.message+" "+(e.stack||"").split("\n")[1]); }).then(zeichne);
     }, 1400);
   }, 100);
 });

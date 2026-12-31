@@ -1,10 +1,14 @@
 /* rankit service worker — install + offline shell + notifications */
-const CACHE = "rankit-v93";
+const CACHE = "rankit-v94";
+/* Die Bibliothek fuer Datenbank und Anmeldung liegt woanders. Ohne sie startet
+   die App nicht, also gehoert sie in den Vorrat. Die Nummer in der Adresse
+   steht fest, darum kann die Datei nie veralten. */
+const BIBLIOTHEK = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0";
 const ASSETS = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./icon-180.png"];
 
 self.addEventListener("install", (e) => {
   self.skipWaiting();
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS.map((u) => new Request(u, { cache: "reload" })))).catch(() => {}));
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS.map((u) => new Request(u, { cache: "reload" }))).then(() => c.add(BIBLIOTHEK).catch(() => {}))).catch(() => {}));
 });
 
 // Nur eigene Speicher raeumen: unter derselben Adresse liegen auch andere Projekte.
@@ -30,6 +34,13 @@ function istAppKern(anfrage, url) {
 self.addEventListener("fetch", (e) => {
   if (e.request.method !== "GET") return;
   const url = new URL(e.request.url);
+  if (e.request.url === BIBLIOTHEK) {
+    e.respondWith(caches.match(BIBLIOTHEK).then((da) => da || fetch(BIBLIOTHEK).then((a) => {
+      if (a.ok) { const kopie = a.clone(); caches.open(CACHE).then((c) => c.put(BIBLIOTHEK, kopie)).catch(() => {}); }
+      return a;
+    })));
+    return;
+  }
   if (url.origin !== self.location.origin) return;   // Supabase & Co. gehen uns nichts an
   if (url.pathname.endsWith(".apk")) return;          // sonst laege fuer immer das erste APK im Speicher
 

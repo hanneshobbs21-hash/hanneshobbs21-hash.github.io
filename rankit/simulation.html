@@ -1684,7 +1684,8 @@ function begehbarkeit(W){
     /* ---- Von der Uhr ---- */
     (function(){
       var sbVor = W.sb; W.sb = null; W.trainingVon = W.koerperVonWem = W.myUserId; W.training = []; W.koerper = [];
-      W.localStorage.removeItem("rankit_uhr_gesehen_"+W.myUserId);
+      /* Wer vorher von Hand ausprobiert hat, laesst sonst einen Schalter stehen */
+      ["uhr_gesehen_","uhr_neu_","uhr_auto_","uhr_am_","tagebuch_da_"].forEach(function(k){ W.localStorage.removeItem("rankit_"+k+W.myUserId); });
       function id(n){ return "0000000"+n+"-aaaa-4bbb-8ccc-0123456789ab"; }
       function vor(tage, std){ var d = new Date(Date.now()-tage*864e5); d.setHours(std,0,0,0); return d.toISOString(); }
       function $(x){ return D.getElementById(x); }
@@ -1717,7 +1718,8 @@ function begehbarkeit(W){
       gleich("Apps: von zwei gleichen Laeufen gewinnt der mit Puls", W.uhrFunde.map(function(x){ return x.an; }), [false,true]);
       $("uhr-los").click(); gleich("Apps: die Herkunft kommt mit", W.training[0].extra.von, "Samsung Health");
       W.satzBlatt(null, id(2)); W.satzSpeichern(); gleich("Apps: und bleibt beim Aendern erhalten", W.training[0].extra.von, "Samsung Health"); W.closeSheetModal();
-      W.go("home"); W.go("me"); pruefe("Apps: im Tagebuch stehen Werte mit Namen", /150\s*Puls im Schnitt/.test($("profile").innerText) && /Übernommen aus Samsung Health/.test($("profile").innerText), "");
+      W.go("home"); W.go("me"); pruefe("Apps: im Tagebuch steht die Leistung mit Herkunft, der Puls nicht", /5,19\s*Kilometer/.test($("profile").innerText) && /aus Samsung Health/.test($("profile").innerText) && !/Puls/.test($("profile").innerText), $("profile").innerText.slice(0,600));
+      W.trainingBlatt(id(2)); pruefe("Apps: der Puls steht klein unter „Alle Werte“", /Alle Werte[\s\S]*150\s*Puls im Schnitt/.test($("blatt-b").innerText), $("blatt-b").innerText); W.closeSheetModal();
       /* Was beim ersten Mal fehlte, wird nachgetragen, und zwar nur das */
       W.closeSheetModal(); W.lobZu(); W.localStorage.removeItem("rankit_uhr_gesehen_"+W.myUserId);
       W.training = [{ id:id(1), uebung:"Laufen", strecke:5.2, dauer:1800, am:vor(2,8), extra:{ von:"Strava", kcal:399 } }];
@@ -1747,8 +1749,95 @@ function begehbarkeit(W){
       W.uhrHolen(); gleich("Bruecke: nur Vollstaendiges wird uebersprungen", gerufen, { fragen:false, fertig:["voll"] });
       W.huelle("uhr-stand", { was:"werte", n:3, von:12 }); gleich("Bruecke: der Stand laeuft mit", [$("ul-zahl").textContent, $("ul-was").textContent, D.querySelectorAll("#uhr-lauf .fertig").length], ["3","von 12 Trainings",2]);
       W.huelle("uhr-da", { gesamt:0, tage:90, trainings:[], koerper:[] }); pruefe("Bruecke: nichts gefunden wird erklaert", /letzten 90 Tagen nichts/.test($("uhr-info").textContent), "");
-      W.closeSheetModal(); W.training = []; W.huelle("uhr-da", { still:true, trainings:[{ id:id(6), art:33, am:vor(0,0), dauer:900, meter:3000, quelle:"com.strava" }] });
+      W.closeSheetModal(); W.training = []; W.uhrAuto(false); W.huelle("uhr-da", { still:true, trainings:[{ id:id(6), art:33, am:vor(0,0), dauer:900, meter:3000, quelle:"com.strava" }] });
       pruefe("Bruecke: Neues steht als Karte da, eingetragen ist nichts", W.training.length===0 && /Ein neues Training/.test($("profile").textContent) && !$("blattmodal").classList.contains("show"), "");
+      /* Von selbst: ein Tipp, danach kommt alles allein */
+      (function(){
+        var ich = W.myUserId, weg = function(){ W.localStorage.removeItem("rankit_uhr_an"); ["uhr_gesehen_","uhr_neu_","uhr_auto_","uhr_am_","tagebuch_da_","fertig_"].forEach(function(k){ W.localStorage.removeItem("rankit_"+k+ich); }); };
+        function lauf(n, tage, meter, dauer, mehr){ var x = { id:id(n), art:33, am:vor(tage, 0), dauer:dauer, meter:meter, quelle:"com.strava" }; for(var k in mehr||{}) x[k] = mehr[k]; return x; }
+        W.uhrNeu = null; weg(); W.training = []; W.koerper = []; W.go("home"); W.go("me");
+        pruefe("Von selbst: erst fragt eine Karte", /Trainings von selbst übernehmen/.test($("profile").textContent) && !W.uhrAuto(), "");
+        W.uhrVerbinden(); W.huelle("uhr-da", { fehler:"rechte" }); pruefe("Von selbst: ohne Erlaubnis bleibt es aus", !W.uhrAuto() && W.training.length===0, "");
+        W.closeSheetModal(); W.uhrVerbinden(); W.huelle("uhr-da", { gesamt:2, trainings:[lauf(1,1,5000,1800,{ puls:150 }), lauf(2,3,6000,2100)], koerper:[{ tag:W.tagWert(Date.now()-864e5), gewicht:80 }] });
+        gleich("Von selbst: ein Tipp, und alles ist da", [W.uhrAuto(), W.training.length, W.uhrNeuIds().length, W.koerperHolen()[0].gewicht], [true,2,2,80]);
+        pruefe("Von selbst: danach kommt das Lob mit der Entscheidung", $("lob").classList.contains("show") && /Ansehen und entscheiden/.test($("lob").textContent), ""); W.lobZu();
+        pruefe("Von selbst: im Profil wartet die Karte", /2 neue Trainings/.test($("profile").textContent), "");
+        W.uhrNeuBlatt(); gleich("Entscheiden: je Training drei Knoepfe", D.querySelectorAll("#nt-liste .nt")[0].querySelectorAll(".nt-tun button").length, 3);
+        W.trainingWeg(id(2)); gleich("Entscheiden: Verworfenes ist weg, der Rest wartet", [W.saetzeVon().length, W.uhrNeuIds()], [1,[id(1)]]);
+        $("kurz").querySelector("button").click(); gleich("Entscheiden: und laesst sich zurueckholen", [W.saetzeVon().length, W.uhrNeuIds().length], [2,2]);
+        W.trainingWeg(id(2)); W.huelle("uhr-da", { still:true, trainings:[lauf(1,1,5000,1800), lauf(2,3,6000,2100)] });
+        gleich("Entscheiden: Verworfenes holt auch der naechste Abgleich nicht", [W.saetzeVon().length, W.uhrNeuIds().length], [1,1]);
+        W.uhrBehalten([id(1)]); gleich("Entscheiden: Behaltenes wartet nicht mehr", [W.uhrNeuIds().length, W.saetzeVon().length], [0,1]);
+        W.huelle("uhr-da", { still:true, trainings:[lauf(3,0,5500,1900)] });
+        gleich("Von selbst: leise kommt Neues dazu", [W.saetzeVon().length, W.uhrNeuIds()], [2,[id(3)]]); W.lobZu();
+        W.trainingTeilen(id(3)); pruefe("Veroeffentlichen: Ansehen allein entscheidet nichts", $("blattmodal").classList.contains("show") && W.uhrNeuIds().length===1, "");
+        gleich("Veroeffentlichen: jede Zahl ist ein eigener Rank", W.messTraining(W.training.find(function(t){ return t.id===id(3); })).map(function(m){ return [m.name, m.wert, m.einheit]; }), [["Strecke",5.5,"km"],["Tempo",10.4,"km/h"],["Dauer",32,"Min."]]);
+        W.messFertig(); gleich("Veroeffentlichen: danach wartet es nicht mehr", W.uhrNeuIds().length, 0); W.closeSheetModal();
+        /* Getipptes und Gemessenes */
+        weg(); W.uhrAuto(true); W.training = [{ id:"hand", uebung:"Laufen", strecke:5, dauer:null, am:vor(2,12) }];
+        W.huelle("uhr-da", { still:true, trainings:[lauf(4,2,5100,1700,{ kcal:300 })] });
+        gleich("Von selbst: Getipptes wird ergaenzt, nicht verdoppelt", [W.saetzeVon().length, W.saetzeVon()[0].id, W.saetzeVon()[0].extra.kcal], [1,"hand",300]);
+        W.huelle("uhr-da", { still:true, trainings:[lauf(5,2,12000,4000)] }); gleich("Von selbst: ein ganz anderer Lauf am selben Tag kommt dazu", W.saetzeVon().length, 2);
+        /* Geleertes bleibt leer */
+        weg(); W.uhrAuto(true); W.training = []; W.huelle("uhr-da", { still:true, trainings:[lauf(6,1,5000,1800,{ kcal:300 })] }); W.uhrBehalten(); W.lobZu();
+        W.satzBlatt(null, id(6)); W.extraOffen = true; $("tx-kcal").value = ""; W.satzSpeichern(); W.extraOffen = false;
+        W.huelle("uhr-da", { still:true, trainings:[lauf(6,1,5000,1800,{ kcal:300 })] }); pruefe("Von selbst: was ich leere, kommt nicht zurueck", !W.extraVon(W.saetzeVon()[0]).kcal, JSON.stringify(W.saetzeVon()[0]));
+        /* Lauf und gleich danach Gym */
+        gleich("Uhr: eine Minute Ueberschneidung macht noch kein Doppel", W.uhrLesen({ trainings:[{ id:id(7), art:33, am:new Date(Date.now()-5*36e5).toISOString(), dauer:1860, meter:5000 }, { id:id(8), art:45, am:new Date(Date.now()-5*36e5+18e5).toISOString(), dauer:3600 }] }).liste.map(function(x){ return x.an; }), [true,true]);
+        W.uhrFuer = "jemand-anders"; var vorher = W.saetzeVon().length; W.huelle("uhr-da", { still:true, trainings:[lauf(9,1,9000,3000)] }); gleich("Von selbst: Daten eines anderen Kontos bleiben draussen", W.saetzeVon().length, vorher); W.uhrFuer = ich;
+        /* Erst das Tagebuch, dann die Uhr */
+        weg(); W.uhrAuto(true); W.training = []; W.sb = { from:function(){ var k = {}; ["select","upsert","delete","insert","update","eq","in","limit","order","range","gte"].forEach(function(m){ k[m] = function(){ return k; }; }); k.then = function(){ return k; }; k["catch"] = function(){ return k; }; return k; } };
+        W.huelle("uhr-da", { still:true, trainings:[lauf(1,1,5000,1800)] }); gleich("Von selbst: vor dem ersten Laden des Tagebuchs wird gewartet", [W.training.length, !!W.uhrWartet], [0,true]);
+        W.uhrWartet = null; W.sb = null; W.trainingLaeuft = false;
+        /* Leistung */
+        weg(); W.training = [1,2,3].map(function(i){ return { id:"a"+i, uebung:"Laufen", strecke:5, dauer:1800, am:vor(i*3,8) }; }).concat({ id:"neu", uebung:"Laufen", strecke:6, dauer:1980, am:vor(1,8) }, { id:"kurz", uebung:"Laufen", strecke:4, dauer:1600, am:vor(0,0) });
+        pruefe("Leistung: weiteste Strecke und schnellstes Tempo stehen dran", /Weiteste Strecke<\/b> bisher 5 km/.test(W.leistungWerte(W.training[3])) && /Schnellstes Tempo<\/b> bisher 6:00/.test(W.leistungWerte(W.training[3])), W.leistungWerte(W.training[3]));
+        pruefe("Leistung: war es weniger, steht nur der Schnitt da", /5,3 km<\/b> ist dein Schnitt/.test(W.leistungWerte(W.training[4])) && !/langsamer|weniger|gut/.test(W.leistungWerte(W.training[4])), W.leistungWerte(W.training[4]));
+        gleich("Leistung: die Balken zeigen nur, was bis dahin war", (W.vergleichBild(W.training[3]).match(/role="img"/g)||[]).length, 4);
+        gleich("Leistung: unter drei Malen kein Bild", W.vergleichBild(W.training.filter(function(t){ return t.id==="a2"; })[0]), "");
+        /* Vorschlaege */
+        W.training = []; gleich("Vorschlaege: leeres Tagebuch, keine Vorschlaege", W.rankVorschlaege().length, 0);
+        W.koerper = [{ tag:W.tagWert(Date.now()), gewicht:80 }];
+        [40,30,20,10,1].forEach(function(t, i){ W.training.push({ id:"b"+i, uebung:"Bankdrücken", gewicht:80+i*5, wdh:5, am:vor(t,8) }, { id:"c"+i, uebung:"Curls", gewicht:12, wdh:10, am:vor(t,8) }); });
+        var v = W.rankVorschlaege();
+        gleich("Vorschlaege: das Staerkste steht oben", [v[0].u, v[0].m.wert], ["Bankdrücken",100]);
+        pruefe("Vorschlaege: hoechstens zwei je Uebung, jeder mit Grund", v.every(function(x){ return x.grund && v.filter(function(y){ return y.u===x.u; }).length<=2; }), JSON.stringify(v.map(function(x){ return [x.u,x.grund]; })));
+        pruefe("Vorschlaege: stehen im Profil und veroeffentlichen nichts", (W.go("home"), W.go("me"), /Deine besten Ranks/.test($("profile").textContent)), "");
+        /* Ein Platz wird nur genannt, wenn rangliste ihn hergibt */
+        var chV = W.challenges, clV = W.clips, n = W.messMass("Bankdrücken");
+        W.challenges = chV.concat({ id:99001, title:n.titel, unit:n.einheit, dir:"high", cat:n.kat, createdBy:"u-lea", status:"active", joinMode:"offen", participants:[] });
+        W.clips = clV.concat([[95,"u-lea","Lea"],[120,"u-ben","Ben"]].map(function(x, i){ return { id:99100+i, cid:99100+i, ch:99001, chId:99001, v:x[0], userId:x[1], user:x[2], comments:[], applaus:0 }; })); W.datenGeaendert();
+        var p = W.platzMit(W.challenges[W.challenges.length-1], 100); gleich("Vorschlaege: der Platz ist nachgerechnet", p, { platz:2, von:3 });
+        W.challenges = chV; W.clips = clV; W.datenGeaendert();
+        /* Stufen, Abzeichen, Ziele */
+        W.koerper = []; W.training = [{ id:"s1", uebung:"Bankdrücken", gewicht:80, wdh:5, am:vor(5,8) }, { id:"s2", uebung:"Bankdrücken", gewicht:200, wdh:5, am:vor(5,8), extra:{ typ:"warm" } }, { id:"s3", uebung:"Plank", dauer:95, am:vor(4,8) }, { id:"s4", uebung:"Laufen", strecke:5.2, dauer:1800, am:vor(3,8) }];
+        gleich("Stufen: Kilo, Zeit und Strecke haben je ihre Leiter, Aufwaermen zaehlt nicht", ["Bankdrücken","Plank","Laufen"].map(function(u){ var s = W.stufe(u); return [s.n, s.ab, s.ziel]; }), [[8,80,90],[3,90,120],[3,5,7.5]]);
+        var hoch = { id:"s5", uebung:"Bankdrücken", gewicht:90, wdh:3, am:vor(0,0) };
+        gleich("Stufen: ein Training schaltet genau das Erreichte frei", W.neueMarken(W.training, [hoch]).map(function(x){ return [x.i, x.t]; }), [["stufe","Bankdrücken: Stufe 9"],["abz","Erster Bestwert verbessert"]]);
+        gleich("Stufen: ohne Verbesserung gibt es nichts", W.neueMarken(W.training, [{ id:"s6", uebung:"Bankdrücken", gewicht:70, wdh:3, am:vor(3,9) }]).length, 0);
+        var aw = W.abzeichenWerte([{ uebung:"A", gewicht:10, wdh:10, am:vor(3,8) }, { uebung:"A", gewicht:12, wdh:10, am:vor(2,8) }, { uebung:"A", gewicht:14, wdh:10, am:vor(2,9) }, { uebung:"B", strecke:3, dauer:3600, am:vor(1,8), extra:{ hoehe:120 } }]);
+        gleich("Abzeichen: von Hand nachgerechnet, ein Bestwert je Tag", [aw.tage, aw.kilo, aw.km, aw.zeit, aw.hoehe, aw.best, aw.arten], [3,360,3,1,120,1,2]);
+        W.training.push(hoch); W.go("home"); W.go("me"); pruefe("Ziele: stehen im Profil, ohne Frist", /Als Nächstes/.test($("profile").textContent) && W.naechsteZiele().length<=3 && !W.naechsteZiele().some(function(z){ return /heute|bis morgen|Serie|verlier/i.test(z.t+z.s); }), JSON.stringify(W.naechsteZiele().map(function(z){ return [z.t,z.s]; })));
+        W.abzeichenBlatt(); gleich("Abzeichen: alle neun Reihen sind da", D.querySelectorAll(".ab-z").length, 9); W.closeSheetModal();
+        W.training = []; pruefe("Abzeichen: leeres Tagebuch zeigt keine Zielkarte", (W.go("home"), W.go("me"), !/Als Nächstes/.test($("profile").textContent)), "");
+        /* Bereit fuer dich */
+        W.training = [{ id:"r1", uebung:"Bankdrücken", gewicht:100, wdh:3, am:vor(1,8) }]; var ladV = W.loadData, angefragt = []; W.loadData = function(){};
+        W.challenges = chV.concat({ id:99001, title:n.titel, unit:n.einheit, dir:"high", cat:n.kat, createdBy:"u-lea", status:"active", joinMode:"offen", proofType:"alle", participants:[] });
+        W.clips = clV.concat([[95,"u-lea","Lea"],[120,"u-ben","Ben"]].map(function(x, i){ return { id:99100+i, cid:99100+i, ch:99001, chId:99001, v:x[0], userId:x[1], user:x[2], comments:[], applaus:0 }; })); W.datenGeaendert();
+        W.go("me"); W.go("home"); pruefe("Bereit fuer dich: der echte Platz und der Wert auf dem Knopf", /Du wärst auf Platz 2 von 3/.test($("home").textContent) && /Mit 100 kg antreten/.test($("home").textContent), $("home").innerText.slice(0,300));
+        W.sb = { from:function(t){ var k = {}; ["select","single","delete","eq"].forEach(function(m){ k[m] = function(){ angefragt.push([t,m]); return k; }; }); k.insert = function(z){ angefragt.push([t,"insert",z]); return k; }; k.then = function(f){ var r = f({ data:{ id:5 }, error:null }); return { then:function(g){ if(g) g(r); return k; } }; }; return k; } };
+        D.querySelector("#home .be .eh-knopf").click(); var ein = angefragt.filter(function(x){ return x[0]==="clips" && x[1]==="insert"; });
+        gleich("Bereit fuer dich: ein Tipp traegt genau diesen Wert ein", [ein.length, ein[0] && ein[0][2].challenge_id, ein[0] && ein[0][2].value, ein[0] && ein[0][2].user_id], [1,99001,100,ich]);
+        pruefe("Bereit fuer dich: danach steht der Platz da, mit Rueckweg", /Du bist drin/.test($("lob").textContent) && /Doch nicht/.test($("lob").textContent), $("lob").textContent); W.lobZu();
+        W.sb = null; W.clips = W.clips.concat({ id:99110, cid:99110, ch:99001, chId:99001, v:110, userId:ich, user:"Du", comments:[], applaus:0 }); W.datenGeaendert();
+        gleich("Bereit fuer dich: wer schon besser dasteht, wird nicht gefragt", W.bereiteRanks().length, 0);
+        gleich("Platz ueber mir: nachgerechnet", (function(x){ return [x.platz, x.fehlt, x.wer]; })(W.platzUeberMir(W.challenges[W.challenges.length-1])), [1,10,"Ben"]);
+        W.challenges = chV; W.clips = clV; W.datenGeaendert(); W.loadData = ladV;
+        /* Zwei Jahre Tagebuch duerfen das Profil nicht ausbremsen */
+        W.training = []; for(var q=0;q<4000;q++) W.training.push({ id:"g"+q, uebung:["Bankdrücken","Kniebeugen","Laufen","Rudern","Dips","Curls","Plank","Kreuzheben"][q%8], gewicht:q%8===2 || q%8===6 ? 0 : 50+q%40, wdh:q%8===2 || q%8===6 ? null : 8, strecke:q%8===2 ? 5+q%7 : null, dauer:q%8===2 ? 1800 : q%8===6 ? 60+q%50 : null, am:new Date(Date.now()-q*36e5*4).toISOString() });
+        W.go("home"); var t0 = performance.now(); W.go("me"); var ms = Math.round(performance.now()-t0); pruefe("Tempo: 4000 Eintraege, Profil unter 700 ms", ms<700, ms+" ms");
+        weg(); W.closeSheetModal(); W.lobZu(); W.training = []; W.koerper = [];
+      })();
       W.uhrNeu = null; W.merker("ruettel_aus", true); gerufen = null; W.ruettel("gut"); var stumm = gerufen; W.localStorage.removeItem("rankit_ruettel_aus"); W.ruettel("gut");
       gleich("Vibration laesst sich ausschalten", [stumm, gerufen], [null, "gut"]);
       W.huelle("raender", "31,24"); gleich("Die App nennt die Raender", ["--rand-oben","--rand-unten"].map(function(x){ return D.documentElement.style.getPropertyValue(x); }), ["31px","24px"]);

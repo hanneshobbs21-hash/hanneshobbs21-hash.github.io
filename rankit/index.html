@@ -2940,9 +2940,11 @@
   .lob-bild rect { fill: #203d3d; transform-origin: 50% 94px; animation: lobStufe .5s var(--feder) both; } .lob-bild.stark rect { fill: #3f3112; } .lob-bild .l1 { animation-delay: .2s; } .lob-bild .l2 { animation-delay: .32s; } .lob-bild .l3 { animation-delay: .44s; }
   .lob-bild circle { fill: #203d3d; transform-origin: 86px 22px; animation: lobPunkt .55s var(--feder) .66s both; } .lob-bild.stark circle { fill: #3f3112; }
   .lob-bild i { position: absolute; left: 50%; top: 50%; width: 8px; height: 8px; margin: -4px; border-radius: 50%; background: #dfc27d; opacity: 0; transform: rotate(var(--w)) translateY(-60px); animation: lobFunke .85s ease-out .72s both; } .lob-bild i:nth-child(3n) { background: #a9cbb4; } .lob-bild i:nth-child(3n+1) { background: #a7c4d6; }
-  .lob-k { margin: 0; font-size: 28px; line-height: 1.12; font-weight: 800; letter-spacing: -.025em; overflow-wrap: anywhere; animation: lobRein .45s var(--sanft) .3s both; } .lob-tun { position: sticky; bottom: calc(-20px - var(--rand-unten)); margin: 14px -22px 0; padding: 14px 22px calc(8px + var(--rand-unten)); background: linear-gradient(transparent, var(--bg) 26%); } .lob-tun .eh-knopf { margin-top: 0; }
+  .lob-k { margin: 0; font-size: 28px; line-height: 1.12; font-weight: 800; letter-spacing: -.025em; overflow-wrap: anywhere; animation: lobRein .45s var(--sanft) .3s both; } .lob-tun { position: sticky; bottom: 0; margin: 14px -22px calc(-20px - var(--rand-unten)); padding: 14px 22px calc(8px + var(--rand-unten)); background: linear-gradient(transparent, var(--bg) 26%); } .lob-tun .eh-knopf, .lob-tun .nt-tun { margin-top: 0; } .lob-tun .nt-tun .eh-tun { background: var(--surface); box-shadow: var(--weich); }
   .lob-k, .lob-u { text-wrap: balance; } .lob-u { margin: 9px auto 0; max-width: 340px; font-size: 16px; line-height: 1.45; color: var(--muted); animation: lobRein .45s var(--sanft) .38s both; }
-  .lob-zahlen { display: grid; grid-template-columns: repeat(3,1fr); gap: 9px; margin-top: 22px; } .lob-zahlen div { padding: 14px 4px 12px; border-radius: 22px; background: var(--surface); box-shadow: var(--weich); font-size: 12.5px; line-height: 1.25; color: var(--muted); animation: lobRein .45s var(--sanft) calc(.44s + var(--i)*.06s) both; }
+  .lob-zahlen { display: grid; grid-template-columns: repeat(6,1fr); gap: 9px; margin-top: 22px; } .lob-zahlen div { grid-column: span 2; padding: 14px 4px 12px; border-radius: 22px; background: var(--surface); box-shadow: var(--weich); font-size: 12.5px; line-height: 1.25; color: var(--muted); animation: lobRein .45s var(--sanft) calc(.44s + var(--i)*.06s) both; }
+  /* Vier und fuenf Werte fuellen die Zeile, statt ein Loch zu lassen */
+  .lob-zahlen div:nth-child(4):nth-last-child(-n+2), .lob-zahlen div:nth-child(5):last-child, .lob-zahlen:has(> :nth-child(4):last-child) div, .lob-zahlen:has(> :nth-child(2):last-child) div { grid-column: span 3; } .lob-zahlen:has(> :only-child) div { grid-column: span 6; }
   .lob-zahlen b { display: block; margin-bottom: 3px; font-size: 22px; font-weight: 800; letter-spacing: -.02em; color: var(--text); font-variant-numeric: tabular-nums; white-space: nowrap; }
   .lob-dinge { margin-top: 12px; text-align: left; } .lob-dinge > div { display: flex; align-items: center; gap: 13px; margin-top: 9px; padding: 12px 15px; border-radius: 22px; background: var(--surface); box-shadow: var(--weich); animation: lobRein .45s var(--sanft) calc(.62s + var(--i)*.08s) both; }
   .lob-dinge svg { flex: none; box-sizing: content-box; width: 22px; height: 22px; padding: 10px; border-radius: 15px; background: var(--surface2); fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; } .lob-dinge .krone svg { background: #ecd9a8; color: #3f3112; } .lob-dinge .hoch svg { background: #cfe5d5; color: #224a33; }
@@ -2950,6 +2952,7 @@
   @keyframes lobAuf { from { opacity: 0; } } @keyframes lobRein { from { opacity: 0; transform: translateY(16px); } } @keyframes lobStufe { from { transform: scaleY(0); } } @keyframes lobPunkt { from { opacity: 0; transform: translateY(-22px) scale(.4); } }
   @keyframes lobFunke { 0% { opacity: 0; transform: rotate(var(--w)) translateY(-56px) scale(.4); } 25% { opacity: 1; } 100% { opacity: 0; transform: rotate(var(--w)) translateY(calc(-96px - var(--d)*10px)) scale(1); } }
   .tr-info.huepf { animation: huepf .4s var(--feder); } .tr-info.bestwert { color: var(--text); }
+  .lob-pb { margin-top: 12px; padding: 4px 16px 14px; border-radius: 22px; background: var(--surface); box-shadow: var(--weich); text-align: left; animation: lobRein .45s var(--sanft) .55s both; }
   .tb-fertig { margin-top: 6px; }
   .welle { position: absolute; z-index: 0; width: var(--w); height: var(--w); margin: calc(var(--w)/-2) 0 0 calc(var(--w)/-2); border-radius: 50%; background: currentColor; opacity: 0; pointer-events: none; animation: welle .55s ease-out; }
   @keyframes welle { from { opacity: .16; transform: scale(0); } to { opacity: 0; transform: scale(1); } }
@@ -3083,6 +3086,56 @@
   .einfach .tb-zahlen b { font-size: 21px; white-space: nowrap; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
   .einfach .ls-tun { margin-top: 12px; gap: 10px; } .einfach .ls-tun .eh-tun { border: none; box-shadow: var(--weich); min-height: 48px; }
   .einfach .sec h2 { letter-spacing: -.015em; }
+
+  /* ---------- TRAINING ALS BILD ----------
+     Drei Farben, immer dieselben: gruen Kraft, blau Strecke, ocker Zeit.
+     Auf Unterscheidbarkeit geprueft, auch bei Farbsehschwaeche. */
+  :root[data-theme="light"] { --f-g: #3a9463; --f-b: #2b78b5; --f-s: #b9801a; }
+  :root[data-theme="dark"]  { --f-g: #4fa571; --f-b: #4b8fc6; --f-s: #b98a30; }
+  .fg { --f: var(--f-g); } .fb { --f: var(--f-b); } .fs { --f: var(--f-s); }
+  .gt { overflow-wrap: anywhere; }
+  .tb-d em { display: flex; justify-content: center; gap: 2px; height: 5px; margin-top: 6px; } .tb-d em i { width: 11px; border-radius: 3px; background: var(--f); }
+  .fl { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12.5px; line-height: 1.4; color: var(--muted); } .fl span { display: inline-flex; align-items: center; gap: 6px; } .fl i { width: 10px; height: 10px; border-radius: 3px; background: var(--f); }
+  .w8 { display: block; width: 100%; margin-top: 12px; padding: 16px 17px 14px; border: none; border-radius: 26px; background: var(--surface); box-shadow: var(--weich); color: var(--text); font-family: inherit; text-align: left; cursor: pointer; }
+  .w8-k { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-size: 15px; font-weight: 700; } .w8-k small { font-size: 12.5px; font-weight: 400; color: var(--muted); }
+  .w8-b { display: grid; grid-template-columns: repeat(8,1fr); gap: 6px; height: 104px; margin: 12px 0 10px; } .w8-b > span { display: flex; flex-direction: column; justify-content: flex-end; align-items: center; min-width: 0; }
+  .w8-b u { width: 100%; max-width: 26px; flex: 1; display: flex; flex-direction: column; justify-content: flex-end; gap: 2px; text-decoration: none; } .w8-b u i { display: block; min-height: 4px; background: var(--f); } .w8-b u i:first-of-type { border-radius: 5px 5px 0 0; }
+  .w8-b u b { font-size: 13px; text-align: center; } .w8-b s { height: 20px; margin-top: 6px; text-decoration: none; font-size: 11.5px; line-height: 20px; color: var(--muted); white-space: nowrap; } .w8-b .jetzt s { color: var(--text); font-weight: 700; } .w8-b > span:not(.jetzt) u i { opacity: .72; }
+  .gt { display: block; width: 100%; box-sizing: border-box; margin-top: 10px; padding: 12px 0 2px; border: none; border-top: 1px solid var(--border); background: none; color: var(--text); font-family: inherit; text-align: left; cursor: pointer; }
+  .gt-k { display: flex; align-items: center; gap: 12px; } .gt-k > span:not(.eh-ic) { flex: 1; min-width: 0; } .gt-k b { display: block; font-size: 16px; line-height: 1.25; overflow-wrap: anywhere; } .gt-k small { display: block; margin-top: 1px; font-size: 13px; color: var(--muted); } .gt-k > em { font-style: normal; font-size: 20px; color: var(--muted); } .einfach .gt-k .eh-ic { width: 42px; height: 42px; }
+  .gt-z { display: grid; grid-template-columns: repeat(3,minmax(min-content,1fr)); gap: 8px; margin-top: 12px; } .gt-z span { min-width: 0; font-size: 12.5px; line-height: 1.3; color: var(--muted); } .gt-z b { display: block; font-size: 23px; line-height: 1.15; font-weight: 800; letter-spacing: -.02em; color: var(--text); white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .gt-w { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 11px; } .gt-w span { display: inline-flex; align-items: center; gap: 6px; min-height: 30px; padding: 0 11px; border-radius: 99px; background: var(--surface2); font-size: 13px; white-space: nowrap; } .gt-w b { font-variant-numeric: tabular-nums; } .gt-w svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; } .gt-w .gut svg { color: var(--f-g); }
+  .bi { display: block; margin-top: 13px; } .bi-k { display: flex; justify-content: space-between; gap: 10px; margin-bottom: 6px; font-size: 12.5px; line-height: 1.35; color: var(--muted); } .bi-k b { color: var(--text); font-weight: 700; } .bi svg { display: block; width: 100%; height: auto; touch-action: pan-y; }
+  .vb { display: flex; align-items: flex-end; gap: 5px; height: 62px; } .vb > span { flex: 1; max-width: 34px; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; height: 100%; min-width: 0; } .vb i { width: 100%; min-height: 4px; border-radius: 5px 5px 0 0; background: var(--f); opacity: .38; } .vb .an i { opacity: 1; } .vb > .an { align-items: flex-end; } .vb b { font-size: 12px; line-height: 16px; white-space: nowrap; }
+  .vb-a { display: flex; justify-content: space-between; margin-top: 5px; font-size: 11.5px; color: var(--muted); }
+  .bw { display: flex; align-items: center; gap: 10px; margin: 2px 0 9px; font-size: 12.5px; color: var(--muted); } .bw u { flex: 1; height: 8px; border-radius: 5px; background: var(--surface2); overflow: hidden; text-decoration: none; } .bw i { display: block; height: 100%; border-radius: 5px; background: var(--f-g); } .bw b { color: var(--text); }
+  .kt { display: grid; grid-template-columns: repeat(3,1fr); gap: 10px; margin-top: 12px; } .kt button { min-width: 0; padding: 12px 11px 10px; border: none; border-radius: 22px; background: var(--surface); box-shadow: var(--weich); color: var(--text); font-family: inherit; text-align: left; cursor: pointer; overflow: hidden; } .kt small { display: block; font-size: 12.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .kt-u { margin: 8px 4px 0; } .kt b { display: block; margin-top: 2px; font-size: 18px; font-weight: 800; letter-spacing: -.02em; white-space: nowrap; } .kt b i { font-style: normal; font-size: 12px; font-weight: 600; color: var(--muted); } .kt .tr-bild { display: block; width: 100%; height: auto; margin-top: 7px; } .kt:has(> :only-child) { grid-template-columns: 1fr; } .kt:has(> :nth-child(2):last-child) { grid-template-columns: 1fr 1fr; }
+  /* ---------- STUFEN, ABZEICHEN, ZIELE ----------
+     Spielgefuehl aus echten Zahlen: eine Karte mit dem Naechsten, was in
+     Reichweite liegt, und Abzeichen aus Metall statt Konfetti. */
+  .zi { margin-top: 12px; padding: 15px 17px 9px; border-radius: 26px; background: var(--surface); box-shadow: var(--weich); } .zi-h { font-size: 15px; font-weight: 700; margin-bottom: 4px; }
+  .zi button { display: flex; align-items: center; gap: 13px; width: 100%; min-height: 62px; padding: 7px 0; border: none; border-top: 1px solid var(--border); background: none; color: var(--text); font-family: inherit; text-align: left; cursor: pointer; } .zi-h + button { border-top: none; }
+  .zi button > span { flex: 1; min-width: 0; } .zi b { display: block; font-size: 15px; line-height: 1.3; overflow-wrap: anywhere; } .zi small { display: block; margin-top: 1px; font-size: 13px; line-height: 1.35; color: var(--muted); } .zi em { font-style: normal; font-size: 20px; color: var(--muted); }
+  .rg { flex: none; display: block; width: 48px; height: 48px; } .rg .r0, .rg .r1 { fill: none; stroke-width: 4; } .rg .r0 { stroke: var(--surface2); } .rg .r1 { stroke: var(--f, var(--f-s)); stroke-linecap: round; transform: rotate(-90deg); transform-origin: 50% 50%; } .rg .z { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .wechsel .rg .r1 { animation: ringAuf .8s var(--sanft) .15s both; } @keyframes ringAuf { from { stroke-dasharray: 0 200; } }
+  .md { flex: none; display: block; width: 64px; height: 64px; } .md .a { fill: var(--m2); stroke: var(--m2); stroke-width: 7; stroke-linejoin: round; } .md .b { fill: var(--m1); stroke: var(--m1); stroke-width: 5; stroke-linejoin: round; } .md .z { fill: none; stroke: var(--m3); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .m0 { --m1: var(--surface2); --m2: var(--border); --m3: var(--muted); } .m1 { --m1: #edc9ad; --m2: #b57c55; --m3: #4f2c16; } .m2 { --m1: #eceff2; --m2: #9aa5b0; --m3: #333d47; } .m3 { --m1: #f6e5b1; --m2: #c99b38; --m3: #4a360a; } .m4 { --m1: #39424e; --m2: #171b21; --m3: #f0d48a; } :root[data-theme="dark"] .m4 { --m2: #c99b38; }
+  .ab-reihe { display: block; width: 100%; margin-top: 12px; padding: 15px 17px 16px; border: none; border-radius: 26px; background: var(--surface); box-shadow: var(--weich); color: var(--text); font-family: inherit; text-align: left; cursor: pointer; } .ab-reihe .ab-vier { display: grid; grid-template-columns: repeat(4,1fr); gap: 6px; margin-top: 12px; }
+  .ab-vier > span { min-width: 0; text-align: center; font-size: 12px; line-height: 1.25; color: var(--muted); } .ab-vier .md { width: 58px; height: 58px; margin: 0 auto 6px; max-width: 100%; } .ab-vier b { display: block; font-size: 13.5px; color: var(--text); font-variant-numeric: tabular-nums; }
+  .ab-wand { display: grid; gap: 10px; } .ab-z { display: flex; align-items: center; gap: 14px; padding: 13px 15px; border-radius: 22px; background: var(--surface2); } .ab-z > span { flex: 1; min-width: 0; } .ab-z b { display: block; color: var(--text); font-size: 15.5px; line-height: 1.3; } .ab-z small { display: block; font-size: 13px; line-height: 1.4; color: var(--muted); } .ab-z u, .st-b u { display: block; height: 7px; margin-top: 7px; border-radius: 5px; background: var(--border); overflow: hidden; text-decoration: none; } .ab-z u i, .st-b u i { display: block; height: 100%; border-radius: 5px; background: var(--f, var(--f-s)); } .sheet .m0 { --m1: var(--surface); }
+  .st-b { display: block; margin-top: 12px; font-size: 13px; color: var(--muted); } .st-b > span { display: flex; justify-content: space-between; gap: 10px; } .st-b b { color: var(--text); } .sheet .st-b { padding: 13px 15px; border-radius: 20px; background: var(--surface2); }
+  .rk-b { display: block; height: 6px; margin-top: 8px; border-radius: 4px; background: var(--surface2); overflow: hidden; } .rk-b i { display: block; height: 100%; border-radius: 4px; background: var(--f-s); }
+  .lob-dinge .abz svg.md { width: 46px; height: 46px; padding: 0; background: none; border-radius: 0; } .lob-dinge .stufe svg { background: #cfe0ec; color: #1d3c55; }
+  /* Bereit fuer dich: ein Rank, fuer den das Tagebuch schon reicht */
+  .be { margin-top: 10px; padding: 16px 17px 15px; border-radius: 26px; background: var(--surface); box-shadow: var(--weich); } .be-k { display: flex; align-items: center; gap: 13px; } .be-k > span:last-child { flex: 1; min-width: 0; } .be-k b { display: block; font-size: 16px; line-height: 1.3; overflow-wrap: anywhere; } .be-k small { display: block; font-size: 13px; line-height: 1.4; color: var(--muted); }
+  .be-l { display: grid; gap: 5px; margin: 13px 0 12px; } .be-l span { display: flex; align-items: center; gap: 10px; min-height: 34px; padding: 0 12px; border-radius: 12px; font-size: 14px; color: var(--muted); } .be-l .du { background: var(--surface2); color: var(--text); font-weight: 700; } .be-l i { font-style: normal; width: 20px; font-variant-numeric: tabular-nums; } .be-l em { flex: 1; min-width: 0; font-style: normal; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .be-l b { font-variant-numeric: tabular-nums; white-space: nowrap; } .be .eh-knopf { margin: 0; }
+  /* Neu aus der Uhr: ansehen und entscheiden */
+  .nt { margin: 0 0 12px; padding: 15px 17px 13px; border-radius: 26px; background: var(--surface); box-shadow: var(--weich); } .nt .gt { margin-top: 8px; border-top: none; padding-top: 0; } .sheet .nt { background: var(--surface2); box-shadow: none; } .sheet .nt .gt-w span, .sheet .nt .eh-tun { background: var(--surface); } .sheet .nt .bi .pm { stroke: var(--surface2); }
+  .nt-k { font-size: 13px; font-weight: 700; color: var(--muted); } .nt-k b { font-size: 21px; line-height: 1.2; letter-spacing: -.02em; display: block; color: var(--text); } .nt-tun { margin-top: 14px; } .nt-tun .eh-knopf { margin: 0; position: relative; bottom: auto; } .nt-tun > div { display: flex; gap: 8px; margin-top: 8px; } .nt-tun .eh-tun { flex: 1; min-height: 48px; border: none; background: var(--surface2); font-size: 14px; }
+  .nt .fl { margin-top: 8px; }
+  @media (max-width: 350px) { .gt-z b { font-size: 19px; } .gt-w span, .nt-tun .eh-tun { padding-left: 8px; padding-right: 8px; } .nt-tun .eh-tun { font-size: 13px; } .gt-w span { white-space: normal; } }
+  .us { display: flex; align-items: center; gap: 9px; width: 100%; min-height: 44px; margin-top: 4px; padding: 0 4px; border: none; background: none; color: var(--muted); font-family: inherit; font-size: 13px; line-height: 1.35; text-align: left; cursor: pointer; } .us i { flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--f-g); } .us.aus i { background: var(--muted); }
+  .rv { margin-left: auto; text-align: right; font-size: 12.5px; color: var(--muted); white-space: nowrap; } .rv b { display: block; font-size: 18px; font-weight: 800; letter-spacing: -.02em; color: var(--text); }
   /* Der heutige Tag ploppt einmal auf, wenn er gerade dazugekommen ist */
   .tb-d.frisch b { animation: huepf .5s var(--feder) .15s both; }
   /* Beim Seitenwechsel kommen die Karten nacheinander, nicht als Block */
@@ -6714,8 +6767,8 @@
         + '<button class="eh-knopf" onclick="startRanksAnlegen(this)">Die sieben anlegen</button></div>';
       return;
     }
-    html += rankAnfragenBlock();
-    html += '<div class="eh-unter">Tipp einen Rank an, mach mit und miss dich mit den anderen.</div>';
+    html += rankAnfragenBlock(); var bereit = bereitBlock(); html += bereit || vorschlagZeile();
+    if(!bereit) html += '<div class="eh-unter">Tipp einen Rank an, mach mit und miss dich mit den anderen.</div>';
     if(meine.length)  html += '<div class="sec"><h2>Deine Ranks</h2></div>' + meine.map(rankKarte).join("");
     if(andere.length) html += '<div class="sec"><h2>Mach mit</h2></div>' + andere.map(rankKarte).join("");
 
@@ -6735,11 +6788,13 @@
       if(vorbei) zeile = zeile.replace("führst","gewinnst").replace("führt","gewinnt") + " · beendet";
       else if(fehlt > 0) zeile += " · noch "+fehlt+" bis zur Wertung";
     }
+    /* Bin ich dabei, zaehlt der Platz ueber mir mehr als der ganz vorn */
+    var oben = platz>1 && !vorbei && fehlt<=0 ? platzUeberMir(ch) : null; if(oben) zeile = esc(oben.sag);
     if(istPrivat(ch)) zeile += " · privat";
     else if(ch.joinMode==="anfrage" && beitritt(ch)==="fragen") zeile += " · auf Anfrage";
     return '<button class="eh-karte" onclick="openRank('+ch.id+')">'
       + '<span class="eh-ic'+rankTon(ch)+'">'+rankZeichen(ch)+'</span>'
-      + '<span class="eh-mid"><span class="eh-t">'+esc(ch.title)+'</span><br><span class="eh-s">'+zeile+'</span>'
+      + '<span class="eh-mid"><span class="eh-t">'+esc(ch.title)+'</span><br><span class="eh-s">'+zeile+'</span>'+(oben ? '<span class="rk-b"><i style="width:'+Math.round(Math.min(1, oben.p)*100)+'%"></i></span>' : '')
       +   (liste.length ? '<span class="eh-stapel">'+liste.slice(0,4).map(function(c){ return avDiv(c.user,"eh-klein").replace(/^<div/,"<span").replace(/div>$/,"span>"); }).join("")
             + (liste.length > 4 ? '<span class="eh-rest">+'+(liste.length-4)+'</span>' : '')+'</span>' : '')+'</span>'
       + (platz ? '<span class="eh-platz '+rankClass(platz,liste.length)+'">'+platz+'.</span>'
@@ -11549,7 +11604,7 @@
         '<div class="ds-txt">'
       + '<p><b>Wer verarbeitet deine Daten?</b><br>rankit wird privat betrieben. Bei Fragen wende dich an den Betreiber, von dem du rankit kennst.</p>'
       + '<p><b>Was wird gespeichert?</b><br>Deine E-Mail-Adresse und dein Passwort (verschlüsselt) für die Anmeldung. Benutzername und Geburtsdatum — dein Geburtsdatum sieht niemand außer dir, es dient nur dazu, dein Alter aktuell zu halten. Falls du sie angibst außerdem Vor- und Nachname, Beschreibung, Profil- und Titelbild. Dazu deine Videos und Fotos, deine Kommentare, Bewertungen, Duell-Entscheidungen und Nachrichten. Wenn du Standortdienste einschaltest, zusätzlich Ort, Region und Land.</p>'
-      + '<p><b>Dein Training</b><br>Übungen, Gewichte, Strecken, Zeiten und Notizen, die du einträgst, und falls du magst Puls, Kalorien, Anstrengung und Körperwerte wie Gewicht, Umfang, Ruhepuls und Schlaf. Verbindest du deine Apps, liest die Android-App die letzten 30 Tage aus Health Connect, wenn du auf „Trainings holen“ tippst. Öffnest du eine Datei aus Strava, Apple Health oder einer anderen App, wird sie nur auf deinem Gerät gelesen und nicht hochgeladen. Gespeichert wird nur, was du danach auswählst. Das sind zum Teil Gesundheitsdaten: alles davon ist freiwillig, und du kannst jeden Eintrag einzeln löschen. In der App siehst nur du sie. Eine Kopie holst du dir unter Leistungsstand → Als Tabelle sichern. Forderst du jemanden heraus, steht dein Bestwert in dieser Übung in der Nachricht. Sie liegen auf deinem Handy und auf dem Server, damit sie bei einem neuen Handy noch da sind.</p>'
+      + '<p><b>Dein Training</b><br>Übungen, Gewichte, Strecken, Zeiten und Notizen, die du einträgst, und falls du magst Puls, Kalorien, Anstrengung und Körperwerte wie Gewicht, Umfang, Ruhepuls und Schlaf. Verbindest du deine Apps, liest die Android-App die letzten 90 Tage aus Health Connect, sobald du sie verbunden hast, bei jedem Öffnen von rankit. Neue Trainings und Körperwerte kommen dann von selbst in dein Tagebuch, das nur du siehst. Du kannst jedes davon verwerfen und das Übernehmen unter „Apps verbinden“ ausschalten. Veröffentlicht wird nichts von selbst. Öffnest du eine Datei aus Strava, Apple Health oder einer anderen App, wird sie nur auf deinem Gerät gelesen und nicht hochgeladen. Gespeichert wird daraus nur, was du danach auswählst. Das sind zum Teil Gesundheitsdaten: alles davon ist freiwillig, und du kannst jeden Eintrag einzeln löschen. In der App siehst nur du sie. Eine Kopie holst du dir unter Leistungsstand → Als Tabelle sichern. Forderst du jemanden heraus, steht dein Bestwert in dieser Übung in der Nachricht. Sie liegen auf deinem Handy und auf dem Server, damit sie bei einem neuen Handy noch da sind.</p>'
       + '<p><b>Deine Erfolge</b><br>Nur wenn du sie auswählst und speicherst, erscheinen Meilensteine, ausgewählte Bestwerte und zugehörige Fotos öffentlich auf deinem Profil. Die übrigen Einträge und Notizen deines Trainingstagebuchs bleiben privat. Du kannst einen Erfolg jederzeit wieder entfernen.</p>'
       + '<p><b>Wo liegen die Daten?</b><br>Auf Servern von Supabase. Videos und Bilder liegen in einem öffentlichen Speicher — wer die Adresse einer Datei kennt, kann sie abrufen.</p>'
       + '<p><b>Wie lange?</b><br>Bis du sie löschst oder dein Konto löschst.</p>'
@@ -11578,7 +11633,7 @@
         var dateien = profilDateien(myProfile);
         clips.forEach(function(c){ if(c.userId===myUserId) dateien = dateien.concat([speicherPfad(c.video), speicherPfad(c.image)].filter(Boolean)); });
         if(dateien.length) await sb.storage.from("media").remove(dateien);
-        function spurenWeg(){ ["rankit_training_", "rankit_koerper_", "rankit_uhr_gesehen_", "rankit-profilstil-v1:", "rankit-theme:"].forEach(function(k){ try{ localStorage.removeItem(k+myUserId); }catch(e){} }); }
+        function spurenWeg(){ ["rankit_training_", "rankit_koerper_", "rankit_uhr_gesehen_", "rankit_uhr_auto_", "rankit_uhr_neu_", "rankit_uhr_am_", "rankit_tagebuch_da_", "rankit_zip_", "rankit_fertig_", "rankit-profilstil-v1:", "rankit-theme:"].forEach(function(k){ try{ localStorage.removeItem(k+myUserId); }catch(e){} }); }
         /* Die Datenbank loescht alles auf einmal, auch E-Mail und Zugang.
            Das kann sie nur selbst, der Browser darf an die Konten nicht heran. */
         var ganz = await sb.rpc("konto_loeschen");
@@ -11728,8 +11783,6 @@
      klein darunter, was es ist */
   function extraTeile(t){
     var x = extraVon(t), l = [];
-    if(x.puls) l.push([x.puls, "Puls im Schnitt"]);
-    if(x.pulsMax) l.push([x.pulsMax, "höchster Puls"]);
     if(x.kcal) l.push([ganz(x.kcal), "Kalorien"]);
     if(x.hoehe) l.push([ganz(x.hoehe)+" m", "bergauf"]);
     if(x.watt) l.push([ganz(x.watt), "Watt"]);
@@ -11737,6 +11790,8 @@
     if(x.rpe) l.push([x.rpe+" / 10", "Anstrengung"]);
     if(x.pause) l.push([x.pause+" Sek.", "Pause davor"]);
     if(x.tempo) l.push([zahlDe(x.tempo)+" Sek.", "je Wiederholung"]);
+    if(x.puls) l.push([x.puls, "Puls im Schnitt"]);
+    if(x.pulsMax) l.push([x.pulsMax, "höchster Puls"]);
     var g = GEFUEHLE.find(function(y){ return y[0]===x.gefuehl; }); if(g) l.push([g[1], "Gefühl"]);
     return l;
   }
@@ -11813,21 +11868,22 @@
     var z = [];
     if(s.kilo) z.push([Math.round(s.kilo), "kg bewegt"]); if(s.km) z.push([Math.round(s.km*10)/10, "Kilometer"]);
     if(s.saetze) z.push([s.saetze, s.saetze===1 ? "Satz" : "Sätze"]); if(s.wdh) z.push([s.wdh, "Wdh."]);
-    if(s.zeit>=60) z.push([Math.round(s.zeit/60), "Minuten"]); if(s.kcal) z.push([s.kcal, "Kalorien"]); if(s.puls) z.push([s.puls, "Puls im Schnitt"]); if(s.hoehe) z.push([s.hoehe, "m bergauf"]); if(s.tempo) z.push([0, "Tempo je km", trainingTempo({ dauer:s.tempo, strecke:1 }).replace(" /km","")]);
+    if(s.zeit>=60) z.push([Math.round(s.zeit/60), "Minuten"]); if(s.tempo) z.push([0, "Tempo je km", trainingTempo({ dauer:s.tempo, strecke:1 }).replace(" /km","")]); if(s.hoehe) z.push([s.hoehe, "m bergauf"]); if(s.kcal) z.push([s.kcal, "Kalorien"]);
     var dinge = best.map(function(x){ x.i = "krone"; return x; }).concat(besser.map(function(x){ x.i = "hoch"; return x; }), erst.map(function(x){ x.i = "neu"; return x; }));
     if(lobSchwer(s.kilo)) dinge.push({ i:"schwer", t:ganz(s.kilo)+" kg insgesamt", u:lobSchwer(s.kilo) });
     if(woche>1) dinge.push({ i:"woche", t:"Dein "+woche+". Trainingstag diese Woche", u:nr+" Tage stehen in deinem Tagebuch" });
+    dinge = dinge.slice(0,2).concat(neueMarken(davor, jetzt).slice(0,2), dinge.slice(2));
     return { kopf:k, unter:u, zahlen:z.slice(0,6), dinge:dinge.slice(0,5), stark:best.length>0, tag:tag };
   }
-  var LOB_ZEICHEN = { krone:'<path d="M4 17.500h16M4.500 8l3.800 3.500L12 5l3.700 6.500L19.500 8l-1.300 9.500H5.800z"/>', hoch:'<path d="M4 17l6-6 4 4 6-8M15 7h5v5"/>', neu:'<path d="M12 5v14M5 12h14"/>',
+  var LOB_ZEICHEN = { stufe:'<path d="M4 20h4.500v-5H13v-5h4.500V5H20"/>', krone:'<path d="M4 17.500h16M4.500 8l3.800 3.500L12 5l3.700 6.500L19.500 8l-1.300 9.500H5.800z"/>', hoch:'<path d="M4 17l6-6 4 4 6-8M15 7h5v5"/>', neu:'<path d="M12 5v14M5 12h14"/>',
     schwer:'<path d="M6.500 7v10M17.500 7v10M3.500 9.500v5M20.500 9.500v5M6.500 12h11"/>', woche:'<path d="M5 6.500h14v13H5zM5 10.500h14M9 4v4M15 4v4"/>' };
   function lobZeigen(d, knoepfe){
     var punkte = ""; if(d.stark) for(var i=0;i<12;i++) punkte += '<i style="--w:'+(i*30)+'deg;--d:'+(i%3)+'"></i>';
     document.getElementById("lob-in").innerHTML =
         '<div class="lob-bild'+(d.stark?' stark':'')+'">'+punkte+'<svg viewBox="0 0 120 120" aria-hidden="true"><rect class="l1" x="24" y="70" width="20" height="24" rx="7"/><rect class="l2" x="50" y="54" width="20" height="40" rx="7"/><rect class="l3" x="76" y="38" width="20" height="56" rx="7"/><circle class="l4" cx="86" cy="22" r="8"/></svg></div>'
       + '<h2 class="lob-k">'+esc(d.kopf)+'</h2><p class="lob-u">'+esc(d.unter)+'</p>'
-      + '<div class="lob-zahlen">'+d.zahlen.map(function(z, i){ return '<div style="--i:'+i+'"><b'+(z[2] ? '>'+z[2] : ' data-zahl="'+z[0]+'">'+(z[0]%1 ? zahlDe(z[0]) : ganz(z[0])))+'</b>'+z[1]+'</div>'; }).join("")+'</div>'
-      + '<div class="lob-dinge">'+d.dinge.map(function(x, i){ return '<div class="'+x.i+'" style="--i:'+i+'"><svg viewBox="0 0 24 24" aria-hidden="true">'+LOB_ZEICHEN[x.i]+'</svg><span><b>'+esc(x.t)+'</b><small>'+esc(x.u)+'</small></span></div>'; }).join("")+'</div>'
+      + '<div class="lob-zahlen">'+d.zahlen.map(function(z, i){ return '<div style="--i:'+i+'"><b'+(z[2] ? '>'+z[2] : ' data-zahl="'+z[0]+'">'+(z[0]%1 ? zahlDe(z[0]) : ganz(z[0])))+'</b>'+z[1]+'</div>'; }).join("")+'</div>'+(d.bild ? '<div class="lob-pb">'+d.bild+'</div>' : '')
+      + '<div class="lob-dinge">'+d.dinge.map(function(x, i){ return '<div class="'+x.i+'" style="--i:'+i+'">'+(x.svg || '<svg viewBox="0 0 24 24" aria-hidden="true">'+LOB_ZEICHEN[x.i]+'</svg>')+'<span><b>'+esc(x.t)+'</b><small>'+esc(x.u)+'</small></span></div>'; }).join("")+'</div>'
       + '<div class="lob-tun">'+knoepfe+'</div>';
     var el = document.getElementById("lob"); el.scrollTop = 0; el.classList.add("show");
     zahlenLauf(el); setTimeout(function(){ ruettel(d.stark ? "erfolg" : "gut"); }, 260);
@@ -11846,15 +11902,19 @@
   /* Nach dem Holen aus einer App. Eins von heute oder gestern: das volle Lob.
      Viele auf einmal: was insgesamt zusammenkam. */
   var lobNeu = [];
-  function lobUebernommen(neu){
+  function lobUebernommen(neu, vonSelbst){
     lobNeu = neu; var tage = {}; neu.forEach(function(t){ tage[tagWert(t.am)] = 1; }); tage = Object.keys(tage).sort();
     var weg = '<button class="tr-mehr" onclick="lobZu();uhrZurueck(lobNeu)">Doch nicht übernehmen</button>', d;
-    if(tage.length===1 && (d = lobDaten(tage[0]))){ lobZeigen(d, '<button class="eh-knopf" onclick="lobZu()">Weiter</button>'+weg); return; }
+    /* Was fertig aus der Uhr kommt, muss niemand noch abschliessen */
+    var heute = tagWert(new Date()); if(vonSelbst && tage.indexOf(heute)>=0){ merker("fertig_"+myUserId, { tag:heute, n:saetzeVon().filter(function(x){ return tagWert(x.am)===heute; }).length }); if(currentViewName==="me") renderProfile(); }
+    if(vonSelbst && neu.length===1 && (d = lobDaten(tage[0]))){ d.bild = vergleichBild(neu[0]); lobZeigen(d, neuKnoepfe(neu[0].id)); return; }
+    if(!vonSelbst && tage.length===1 && (d = lobDaten(tage[0]))){ lobZeigen(d, '<button class="eh-knopf" onclick="lobZu()">Weiter</button>'+weg); return; }
     var s = lsSumme(neu), z = [], dinge = [], lauf = neu.filter(function(t){ return t.strecke; }).sort(function(a,b){ return b.strecke-a.strecke; })[0], lang = neu.slice().sort(function(a,b){ return (b.dauer||0)-(a.dauer||0); })[0];
     z.push([neu.length, "Trainings"], [tage.length, "Tage"]); if(s.km) z.push([Math.round(s.km*10)/10, "Kilometer"]); if(s.zeit) z.push([Math.round(s.zeit/3600*10)/10, "Stunden"]); if(s.kcal) z.push([s.kcal, "Kalorien"]); if(s.hoehe) z.push([s.hoehe, "m bergauf"]);
     if(lauf) dinge.push({ i:"krone", t:"Am weitesten: "+zahlDe(lauf.strecke)+" km "+lauf.uebung, u:tagName(lauf.am) });
     if(lang && lang!==lauf && lang.dauer) dinge.push({ i:"hoch", t:"Am längsten: "+trainingDauer(lang.dauer)+" "+lang.uebung, u:tagName(lang.am) });
-    lobZeigen({ kopf:neu.length+" Trainings sind drin!", unter:"Alles, was du dir erarbeitet hast, steht jetzt in deinem Tagebuch.", zahlen:z.slice(0,6), dinge:dinge, stark:false }, '<button class="eh-knopf" onclick="lobZu()">Ansehen</button>'+weg);
+    dinge = neueMarken(saetzeVon().filter(function(t){ return neu.indexOf(t)<0; }), neu).slice(0,3).concat(dinge);
+    lobZeigen({ kopf:neu.length+" Trainings sind drin!", unter:"Alles, was du dir erarbeitet hast, steht jetzt in deinem Tagebuch.", zahlen:z.slice(0,6), dinge:dinge, stark:false }, vonSelbst ? '<button class="eh-knopf" onclick="lobZu();uhrNeuBlatt()">Ansehen und entscheiden</button><button class="tr-mehr" onclick="lobZu();uhrBehalten()">Alle behalten</button>' : '<button class="eh-knopf" onclick="lobZu()">Ansehen</button>'+weg);
   }
   function trainingMerken(){ if(trainingVon) merker("training_"+trainingVon, training); }
   function trainingHolen(){
@@ -11924,8 +11984,9 @@
         if(extraDa){ if(t.extra) z.extra = t.extra; }
         else if(hier[t.id]){ z.extra = hier[t.id]; z.xneu = true; }     /* bleibt auf dem Handy, bis die Spalte da ist */
         return z; }).concat(frisch);
-      trainingMerken();
+      trainingMerken(); merker("tagebuch_da_"+wer, 1);
       if(currentViewName==="me" && EINFACH && istMeinProfil()) renderProfile();
+      if(uhrWartet && uhrWartet.wer===wer){ var w = uhrWartet.d; uhrWartet = null; uhrAnnehmen(w); }
     }).catch(function(){});
   }
   function saetzeVon(uebung){
@@ -11984,6 +12045,7 @@
      Hier zählt der Kalender, nicht der Abstand in Stunden: das Training
      von gestern Abend ist morgens um acht schon „gestern“. */
   function tagBeginn(d){ d = new Date(d); d.setHours(0,0,0,0); return d; }
+  function datumVoll(iso){ return new Date(iso).toLocaleDateString("de-DE",{ day:"numeric", month:"long" }); }
   function tagKurz(iso){ return new Date(iso).toLocaleDateString("de-DE",{ day:"numeric", month:"short" }); }
   function tagName(iso){
     var n = Math.round((tagBeginn(new Date()) - tagBeginn(iso))/864e5);
@@ -12024,7 +12086,8 @@
       + summeTeile(summe(d.saetze)).filter(function(x){ return x[1]!=="Dauer"; }).map(function(x){
           return x[1]==="zurückgelegt" ? x[0] : x[0]+" "+x[1]; }).join(" · ")+'</span></div>'
       + d.uebungen.map(function(u){
-          return '<div class="tb-u"><button class="tb-n" data-n="'+esc(u.name)+'" onclick="uebungBlatt(this.dataset.n)">'+esc(u.name)+'<i aria-hidden="true">›</i></button>'
+          if(u.saetze.every(istGanz)) return u.saetze.map(function(t){ return ganzKarte(t); }).join("");
+          return '<div class="tb-u"><button class="tb-n" data-n="'+esc(u.name)+'" onclick="uebungBlatt(this.dataset.n)">'+esc(u.name)+'<i aria-hidden="true">›</i></button>'+bestBalken(u)
             + '<div class="tb-s">'+u.saetze.map(satzKnopf).join("")
             + (d.tag===tagWert(new Date()) ? '<button class="tr-satz plus" data-n="'+esc(u.name)+'" onclick="satzNochmal(this.dataset.n)" aria-label="'+esc(u.name)+': letzten Satz noch einmal">＋ Nochmal</button>' : '')+'</div>'
             + extraZeilen(u.saetze) + u.saetze.filter(function(t){ return t.notiz; }).map(function(t){ return '<div class="tb-notiz">'+esc(t.notiz)+'</div>'; }).join("")+'</div>';
@@ -12059,28 +12122,252 @@
     return l.join("");
   }
 
+  /* ---- Ein Training als Bild ----
+     Eine ganze Einheit (Lauf, Spiel, Stunde im Kurs) bekommt ihre grossen
+     Zahlen, was sie gegen die letzten derselben Art wert war, und die
+     letzten acht als Balken. Der Puls steht nur klein im Blatt dahinter:
+     gefragt ist die Leistung, nicht die Messung.
+     Saetze bleiben Knoepfe, die tippt man im Gym an. */
+  function istGanz(t){ return !t.wdh && !!(t.strecke || t.dauer>=600); }
+  function farbeVon(t){ return t.strecke ? "b" : t.wdh || /kraft|gewicht|zirkel|hiit/i.test(t.uebung) ? "g" : "s"; }
+  var FARBNAMEN = { g:"Kraft", b:"Strecke", s:"Zeit" };
+  function farbLegende(da){ return '<span class="fl">'+["g","b","s"].filter(function(f){ return da[f]; }).map(function(f){ return '<span><i class="f'+f+'"></i>'+FARBNAMEN[f]+'</span>'; }).join("")+'</span>'; }
+  function trainingZeichen(t){ var f = farbeVon(t); return '<span class="eh-ic ton-'+f+'">'+rankZeichen({ unit:f==="b" ? "km" : f==="g" ? "kg" : "min" })+'</span>'; }
+  function uhrzeit(s){ s = Math.round(s); return s>=3600 ? Math.floor(s/3600)+":"+zwei(Math.floor(s%3600/60))+":"+zwei(s%60) : Math.floor(s/60)+":"+zwei(s%60); }
+  function aufRaedern(u){ return /rad|ergometer|ski|langlauf|skat|eislauf|spinning/i.test(u); }
+  function kmh(t){ return Math.round(t.strecke/t.dauer*36000)/10; }
+  function ganzZahlen(t){
+    var l = [];
+    if(t.strecke) l.push([zahlDe(t.strecke), "Kilometer"]);
+    if(t.dauer) l.push([uhrzeit(t.dauer), t.dauer>=3600 ? "Stunden" : "Minuten"]);
+    /* Beim Radfahren denkt niemand in Minuten je Kilometer */
+    if(t.strecke>=1 && t.dauer) l.push(aufRaedern(t.uebung) ? [zahlDe(kmh(t)), "km/h im Schnitt"] : [trainingTempo(t).replace(" /km",""), "Min. je km"]);
+    return l;
+  }
+  /* Was die Einheit wert war, gemessen an dem, was davor im Tagebuch steht.
+     Ein Pfeil steht nur, wo es wirklich mehr war. War es weniger, steht
+     schlicht der eigene Schnitt da, ohne Urteil. */
+  var WERT_ZEICHEN = { hoch:'<path d="M4 17l6-6 4 4 6-8M15 7h5v5"/>', krone:'<path d="M4 17.500h16M4.500 8l3.800 3.500L12 5l3.700 6.500L19.500 8l-1.300 9.500H5.800z"/>', berg:'<path d="M3 18.500 9.500 7l4 7 2-3 5.500 7.500z"/>', schnitt:'<path d="M4 12h16M7 7v10M17 7v10"/>', blitz:'<path d="M13 3 5.500 13.500H11L10.500 21 18 10.500h-5.500z"/>' };
+  function tempoVon(t){ return t.strecke>=1 && t.dauer ? t.strecke/t.dauer : 0; }
+  function mittel(l){ return l.reduce(function(a,x){ return a+x; }, 0)/l.length; }
+  function sagMass(t, v){ return t.strecke ? zahlDe(Math.round(v*10)/10)+" km" : v>=3600 ? uhrzeit(Math.round(v/60)*60).replace(/:00$/,"")+" Std." : Math.max(1, Math.round(v/60))+" Min."; }
+  function davorVon(t){ var ab = new Date(t.am).getTime(); return gleicheWie(t).filter(function(x){ return x.id!==t.id && new Date(x.am).getTime()<ab; }); }
+  function leistungWerte(t){
+    var v = davorVon(t), x = extraVon(t), l = [], m = massVon(t), w = tempoVon(t), wo = aufRaedern(t.uebung);
+    if(v.length){
+      var werte = v.map(massVon), top = Math.max.apply(null, werte), s = mittel(werte.slice(-7)), tempi = v.map(tempoVon).filter(Boolean);
+      if(m>top) l.push(["krone", t.strecke ? "Weiteste Strecke" : "Längste Zeit", "bisher "+sagMass(t, top)]);
+      else if(v.length>1 && m>=s*1.03) l.push(["hoch", "+"+sagMass(t, m-s), "über deinem Schnitt"]);
+      else if(v.length>1) l.push(["schnitt", sagMass(t, s), "ist dein Schnitt"]);
+      if(w && tempi.length){
+        var tt = Math.max.apply(null, tempi), ts = mittel(tempi.slice(-7)), sek = Math.round(1000/(ts*1000)-1000/(w*1000));
+        if(w>tt*1.002) l.push(["krone", "Schnellstes Tempo", "bisher "+(wo ? zahlDe(Math.round(tt*36000)/10)+" km/h" : trainingTempo({ strecke:1, dauer:1/tt }).replace(" /km",""))]);
+        else if(tempi.length>1 && w>ts*1.01) l.push(["hoch", wo ? "+"+zahlDe(Math.round((w-ts)*36000)/10)+" km/h" : sek+" Sek. je km", "schneller als sonst"]);
+      }
+    }
+    if(x.hoehe) l.push(["berg", ganz(x.hoehe)+" m", "bergauf"]); if(x.watt) l.push(["blitz", ganz(x.watt), "Watt"]);
+    return l.length ? '<span class="gt-w">'+l.map(function(y){ return '<span'+(y[0]==="hoch" || y[0]==="krone" ? ' class="gut"' : '')+'><svg viewBox="0 0 24 24" aria-hidden="true">'+WERT_ZEICHEN[y[0]]+'</svg><b>'+y[1]+'</b> '+y[2]+'</span>'; }).join("")+'</span>' : '';
+  }
+  function gleicheWie(t){ var a = artVon(t); return saetzeVon(t.uebung).filter(function(x){ return artVon(x)===a && istGanz(x); }); }
+  function massVon(t){ return t.strecke || t.dauer; }
+  /* Die letzten acht derselben Art als Balken: Strecke oder Dauer, und auf
+     Wunsch das Tempo. Hoeher heisst immer besser, deshalb Tempo in km/h. */
+  function vergleichBild(t, tempo){
+    var mass = tempo ? tempoVon : massVon, l = gleicheWie(t).filter(mass), bis = l.findIndex(function(x){ return x.id===t.id; }); l = l.slice(Math.max(0, bis-7), bis+1); if(bis<0 || l.length<3) return "";
+    var w = l.map(mass), max = Math.max.apply(null, w), s = mittel(w.slice(0,-1));      /* ohne heute, derselbe Schnitt wie in den Angaben darueber */
+    function sag(v, kurz){ return tempo ? zahlDe(Math.round(v*36000)/10)+(kurz ? "" : " km/h") : t.strecke ? zahlDe(Math.round(v*100)/100)+(kurz ? "" : " km") : kurz ? uhrzeit(v) : sagMass(t, v); }
+    return '<span class="bi f'+farbeVon(t)+'"><span class="bi-k"><span>'+(tempo ? "Tempo in km/h" : t.strecke ? "Kilometer" : "Dauer")+'</span><span>davor im Schnitt <b>'+(tempo ? sag(s) : sagMass(t, s))+'</b></span></span><span class="vb">'+l.map(function(x, i){
+        var an = x.id===t.id; return '<span'+(an ? ' class="an"' : '')+' role="img" aria-label="'+tagKurz(x.am)+': '+sag(w[i])+'">'+(an ? '<b>'+sag(w[i], true)+'</b>' : '')+'<i style="height:'+Math.max(6, Math.round(w[i]/max*72))+'%"></i></span>'; }).join("")
+      + '</span><span class="vb-a"><span>'+tagKurz(l[0].am)+'</span><span>die letzten '+l.length+' Mal</span><span>'+tagKurz(t.am)+'</span></span></span>';
+  }
+  function ganzKarte(t, mitTag){
+    var knapp = !mitTag && uhrNeuIds().length===1 && uhrNeuIds()[0]===t.id;      /* steht gerade gross ganz oben */
+    var von = extraVon(t).von, z = new Date(t.am), unter = [mitTag ? tagName(t.am) : "", von ? zwei(z.getHours())+":"+zwei(z.getMinutes())+" Uhr" : "", von ? "aus "+esc(von) : ""].filter(Boolean).join(" · ");
+    return '<button class="gt" data-i="'+esc(t.id)+'" onclick="trainingBlatt(this.dataset.i)"><span class="gt-k">'+trainingZeichen(t)+'<span><b>'+esc(t.uebung)+'</b>'+(unter ? '<small>'+unter+'</small>' : '')+'</span><em aria-hidden="true">›</em></span>'
+      + '<span class="gt-z">'+ganzZahlen(t).map(function(x){ return '<span><b>'+x[0]+'</b>'+x[1]+'</span>'; }).join("")+'</span>' + (knapp ? '' : leistungWerte(t) + vergleichBild(t))
+      + (t.notiz ? '<span class="tb-notiz" style="display:block">'+esc(t.notiz)+'</span>' : '')+'</button>';
+  }
+  function trainingBlatt(id){
+    var t = training.find(function(x){ return x.id===id && !x.weg; }); if(!t) return;
+    var x = extraVon(t), z = new Date(t.am), mehr = extraTeile(t), i = ' data-i="'+esc(t.id)+'"', offen = uhrNeuIds().indexOf(id)>=0;
+    zeigeBlatt(t.uebung, '<div class="eh-unter">'+new Date(t.am).toLocaleDateString("de-DE",{ weekday:"long", day:"numeric", month:"long" })+(x.von ? ', '+zwei(z.getHours())+':'+zwei(z.getMinutes())+' Uhr, aus '+esc(x.von) : '')+'</div>'
+      + '<div class="gt-z">'+ganzZahlen(t).map(function(y){ return '<span><b>'+y[0]+'</b>'+y[1]+'</span>'; }).join("")+'</div>'
+      + leistungWerte(t) + vergleichBild(t) + vergleichBild(t, true)
+      + (mehr.length ? '<div class="sec"><h2>Alle Werte</h2></div><div class="tb-werte">'+mehr.map(function(y){ return '<span><b>'+y[0]+'</b>'+y[1]+'</span>'; }).join("")+'</div>' : '')
+      + (t.notiz ? '<div class="tb-notiz">'+esc(t.notiz)+'</div>' : '')
+      + (offen ? neuKnoepfe(id) : '<div class="nt-tun"><button class="eh-knopf"'+i+' onclick="trainingTeilen(this.dataset.i)">Veröffentlichen</button><div><button class="eh-tun"'+i+' onclick="satzBlatt(null,this.dataset.i)">Ändern</button><button class="eh-tun"'+i+' onclick="trainingWeg(this.dataset.i)">Löschen</button></div></div>')
+      + '<div class="ls-fuss">'+(offen ? "Auch wenn du nichts tippst, bleibt es in deinem Tagebuch. Nur du siehst es." : "Nur du siehst das, bis du es veröffentlichst.")+'</div>');
+  }
+  /* Mit Rueckweg statt Rueckfrage: ein Tipp weniger, und nichts ist verloren */
+  function trainingWeg(id){
+    var t = training.find(function(x){ return x.id===id && !x.weg; }); if(!t) return;
+    var kopie = JSON.parse(JSON.stringify(t)), offen = uhrNeuIds().indexOf(id)>=0; kopie.neu = true;
+    t.weg = true; if(offen) uhrNeuIds(uhrNeuIds().filter(function(x){ return x!==id; }));
+    trainingMerken(); trainingAbgleichen(); trainingNeuZeigen();
+    kurzMeldung(offen ? "Verworfen." : "Gelöscht.", "Rückgängig", function(){
+      training = training.filter(function(x){ return x.id!==id; }).concat(kopie); if(offen) uhrNeuIds(uhrNeuIds().concat(id));
+      trainingMerken(); setTimeout(trainingAbgleichen, 1500); trainingNeuZeigen(); });      /* erst muss das Loeschen durch sein */
+  }
+  function trainingNeuZeigen(){
+    if(document.getElementById("nt-liste") && document.getElementById("blattmodal").classList.contains("show") && uhrNeuIds().length) uhrNeuBlatt(true); else closeSheetModal();
+    if(currentViewName==="me" && istMeinProfil()) renderProfile();
+  }
+  /* Der beste Satz des Tages gegen den Bestwert. Steht nur da, wenn es
+     etwas zu vergleichen gibt. */
+  function bestBalken(u){
+    var f = fortschritt(u.name); if(f.art!=="kraft" || f.tage.length<2) return "";
+    function w(t){ return !t.wdh || (f.mitGewicht && !(t.gewicht>0)) ? 0 : f.mitGewicht ? kraft(t) : t.wdh; }
+    var h = Math.max.apply(null, u.saetze.map(w)), p = Math.round(h/f.beste.w*100); if(!h) return "";
+    return '<div class="bw"><u><i style="width:'+Math.min(100, p)+'%"></i></u><span>'+(p>=100 ? '<b>dein Bestwert</b>' : 'Bestwert <b>'+satzText(f.beste.satz)+'</b>')+'</span></div>';
+  }
+  /* Wie viele Einheiten ein Tag hatte: alle Kraftsaetze sind zusammen eine */
+  function einheitenVon(saetze){
+    var z = { g:0, b:0, s:0 }; saetze.forEach(function(t){ var f = farbeVon(t); if(istGanz(t)) z[f]++; else z[f] = z[f]||1; }); return z;
+  }
+  function wochenBild(tage){
+    var mo = tagBeginn(new Date()); mo.setDate(mo.getDate()-(mo.getDay()+6)%7); var l = [], da = {};
+    for(var i=7;i>=0;i--){ var a = new Date(mo); a.setDate(a.getDate()-7*i); var e = new Date(a); e.setDate(e.getDate()+7);
+      var w = { ab:a, g:0, b:0, s:0 }; tage.forEach(function(d){ if(d.tag>=tagWert(a) && d.tag<tagWert(e)){ var z = einheitenVon(d.saetze); ["g","b","s"].forEach(function(f){ w[f] += z[f]; if(z[f]) da[f] = 1; }); } });
+      w.n = w.g+w.b+w.s; l.push(w); }
+    if(l.filter(function(w){ return w.n; }).length<2) return "";
+    var max = Math.max.apply(null, l.map(function(w){ return w.n; }));
+    return '<button class="w8" onclick="leistungBlatt()"><span class="w8-k">Deine letzten 8 Wochen<small>Leistungsstand ›</small></span><span class="w8-b">'+l.map(function(w, i){
+        return '<span class="'+(i===7 ? 'jetzt' : '')+'" aria-label="Woche ab '+tagKurz(w.ab)+': '+w.n+(w.n===1 ? ' Training' : ' Trainings')+'"><u>'+(w.n && (i===7 || w.n===max) ? '<b>'+w.n+'</b>' : '')+["s","b","g"].filter(function(f){ return w[f]; }).map(function(f){ return '<i class="f'+f+'" style="height:'+Math.round(w[f]/max*78)+'%"></i>'; }).join("")+'</u><s>'+(i===7 ? "jetzt" : i%2 ? w.ab.getDate()+"."+(w.ab.getMonth()+1)+"." : "")+'</s></span>'; }).join("")
+      + '</span>'+farbLegende(da)+'</button>';
+  }
+  /* ---------- STUFEN UND ABZEICHEN ----------
+     Jede Stufe ist eine Zahl, die man wirklich bewegt, gelaufen oder
+     gehalten hat. Es gibt keine Punkte fuers Oeffnen der App, nichts
+     verfaellt, und ein Tag Pause kostet nichts. Alles wird aus dem Tagebuch
+     gerechnet, nichts davon ist gespeichert: loescht man ein Training,
+     stimmt die Stufe trotzdem. Sehen kann es nur man selbst. */
+  var STUFEN = { kg:[10,20,30,40,50,60,70,80,90,100,110,120,130,140,150,160,170,180,190,200,220,240,260,280,300], wdh:[5,8,10,12,15,20,25,30,40,50,60,75,100], km:[1,3,5,7.5,10,15,21.1,30,42.2,50,75,100], rad:[5,10,20,30,40,50,75,100,150,200,300],
+    zeit:[30,60,90,120,180,300,600,1200,1800,2700,3600,5400,7200,10800,14400] };
+  function stufe(u, liste){
+    liste = (liste || saetzeVon(u)).filter(function(t){ return t.uebung===u && arbeitssatz(t); }); if(!liste.length) return null;
+    function max(k){ return liste.reduce(function(a,t){ return Math.max(a, t[k]||0); }, 0); }
+    var kg = liste.reduce(function(a,t){ return t.wdh ? Math.max(a, t.gewicht||0) : a; }, 0), km = max("strecke"), w = max("wdh"), e, m, l;
+    if(km){ e = "km"; m = km; l = aufRaedern(u) ? STUFEN.rad : STUFEN.km; } else if(kg){ e = "kg"; m = kg; l = STUFEN.kg; } else if(w){ e = "Wdh."; m = w; l = STUFEN.wdh; } else { e = ""; m = max("dauer"); l = STUFEN.zeit; }
+    var n = l.filter(function(x){ return m>=x; }).length; return m ? { u:u, e:e, m:m, n:n, von:l.length, ab:l[n-1]||0, ziel:l[n]||null, p:l[n] ? m/l[n] : 1 } : null;
+  }
+  function stufeSag(s, v){ return s.e ? zahlDe(v)+" "+s.e : v>=60 ? trainingDauer(v) : v+" Sek."; }
+  function stufeBalken(u){
+    var s = stufe(u); if(!s) return "";
+    return '<span class="st-b f'+(s.e==="km" ? "b" : s.e ? "g" : "s")+'"><span><b>Stufe '+s.n+'</b><span>'+(s.ziel ? "nächste bei "+stufeSag(s, s.ziel) : "höher geht es hier nicht")+'</span></span><u><i style="width:'+Math.round(s.p*100)+'%"></i></u></span>';
+  }
+  /* name: was es misst, sag: wie die Schwelle heisst */
+  var ABZEICHEN = [
+    { k:"tage", name:"Trainingstage", l:[1,5,10,25,50,100,150,200,300,500], sag:function(v){ return ganz(v)+(v===1 ? " Trainingstag" : " Trainingstage"); }, z:'<path d="M5 6.500h14v13H5zM5 10.500h14M9 4v4M15 4v4"/>' },
+    { k:"kilo", name:"Bewegtes Gewicht", l:[1000,5000,10000,25000,50000,100000,250000,500000,1e6], sag:function(v){ return ganz(v/1000)+" t bewegt"; }, z:'<path d="M6.500 7v10M17.500 7v10M3.500 9.500v5M20.500 9.500v5M6.500 12h11"/>' },
+    { k:"km", name:"Zurückgelegt", l:[10,25,50,100,250,500,1000,2500,5000], sag:function(v){ return ganz(v)+" km zurückgelegt"; }, z:'<circle cx="5.500" cy="19" r="2"/><circle cx="18.500" cy="5" r="2"/><path d="M7.500 19H15a3.500 3.500 0 0 0 0-7H9a3.500 3.500 0 0 1 0-7h7.500"/>' },
+    { k:"zeit", name:"Zeit in Bewegung", l:[1,5,10,25,50,100,250,500], sag:function(v){ return ganz(v)+(v===1 ? " Stunde" : " Stunden")+" in Bewegung"; }, z:'<circle cx="12" cy="13.500" r="7.500"/><path d="M12 13.500V9.500M9.500 3h5"/>' },
+    { k:"hoehe", name:"Höhenmeter", l:[100,500,1000,2500,5000,8849,15000], sag:function(v){ return ganz(v)+" m bergauf"; }, z:'<path d="M3 18.500 9.500 7l4 7 2-3 5.500 7.500z"/>' },
+    { k:"best", name:"Bestwerte verbessert", l:[1,5,10,25,50,100,200], sag:function(v){ return v===1 ? "Erster Bestwert verbessert" : ganz(v)+" Bestwerte verbessert"; }, z:'<path d="M4 17l6-6 4 4 6-8M15 7h5v5"/>' },
+    { k:"arten", name:"Verschiedene Übungen", l:[3,5,10,15,20,30], sag:function(v){ return ganz(v)+" verschiedene Übungen"; }, z:'<path d="M4.500 4.500h6v6h-6zM13.500 4.500h6v6h-6zM4.500 13.500h6v6h-6zM13.500 13.500h6v6h-6z"/>' },
+    { k:"ranks", name:"Ranks", l:[1,3,5,10,20], sag:function(v){ return v===1 ? "Im ersten Rank dabei" : "In "+ganz(v)+" Ranks dabei"; }, z:'<path d="M4 20v-7h5v7M9.500 20V5h5v15M15 20v-5h5v5"/>' },
+    { k:"siege", name:"Erste Plätze", l:[1,3,5,10], sag:function(v){ return v===1 ? "Ein erster Platz" : ganz(v)+" erste Plätze"; }, z:'<path d="M4 17.500h16M4.500 8l3.800 3.500L12 5l3.700 6.500L19.500 8l-1.300 9.500H5.800z"/>' } ];
+  function abzeichenWerte(liste){
+    var w = { tage:0, kilo:0, km:0, zeit:0, hoehe:0, best:0, arten:0 }, tage = {}, arten = {}, top = {}, heute = {};
+    liste.forEach(function(t){
+      var tag = tagWert(t.am); if(!tage[tag]){ tage[tag] = 1; w.tage++; } if(!arten[t.uebung]){ arten[t.uebung] = 1; w.arten++; }
+      if(t.wdh) w.kilo += (t.gewicht||0)*t.wdh; w.km += t.strecke||0; if(!t.wdh) w.zeit += (t.dauer||0)/3600; w.hoehe += extraVon(t).hoehe||0;
+      if(!arbeitssatz(t)) return;
+      /* Ein Bestwert zaehlt je Uebung hoechstens einmal am Tag, der erste Tag nicht */
+      var a = artVon(t), k = t.uebung+"|"+a+(t.gewicht>0 ? "+" : ""), v = a==="strecke" ? t.strecke : a==="zeit" ? t.dauer : t.gewicht>0 ? kraft(t) : t.wdh, b = top[k];
+      if(!b){ top[k] = { v:v, tag:tag }; return; }
+      if(v>b.v+1e-6){ b.v = v; if(b.tag!==tag && heute[k]!==tag){ w.best++; heute[k] = tag; } }
+    });
+    return w;
+  }
+  /* Mit liste nur, was aus dem Tagebuch kommt. Ohne auch die Ranks. */
+  function abzeichen(liste){
+    var w = abzeichenWerte(liste || saetzeVon());
+    if(!liste){ var pl = plaetzeVon(myUserId); w.ranks = pl.length; w.siege = pl.filter(function(x){ return x.zaehlt && x.platz===1 && x.von>1; }).length; }
+    return ABZEICHEN.filter(function(a){ return w[a.k]!==undefined; }).map(function(a){ var v = w[a.k]+1e-9, n = a.l.filter(function(x){ return v>=x; }).length;
+      return { a:a, v:w[a.k], n:n, hat:a.l[n-1]||0, ziel:a.l[n]||null, p:a.l[n] ? w[a.k]/a.l[n] : 1 }; });
+  }
+  /* Kupfer, Silber, Gold, Nacht: je zwei Stufen ein Metall */
+  function medaille(a, n){ return '<svg class="md m'+(n ? Math.min(4, Math.ceil(n/2)) : 0)+'" viewBox="0 0 64 64" aria-hidden="true"><path class="a" d="M32 8 52 19.500v25L32 56 12 44.500v-25z"/><path class="b" d="M32 13.500 47.300 22.300v19.400L32 50.500 16.700 41.700V22.300z"/><g class="z" transform="translate(19 19) scale(1.08)">'+a.z+'</g></svg>'; }
+  function abzeichenReihe(){
+    var l = abzeichen().filter(function(x){ return x.n; }), n = l.reduce(function(a,x){ return a+x.n; }, 0); if(!n) return "";
+    l.sort(function(a,b){ return b.n-a.n; });
+    return '<button class="ab-reihe" onclick="abzeichenBlatt()"><span class="w8-k">Deine Abzeichen<small>'+n+' erreicht ›</small></span><span class="ab-vier">'+l.slice(0,4).map(function(x){ return '<span>'+medaille(x.a, x.n)+'<b>'+(x.a.k==="kilo" ? ganz(x.hat/1000)+" t" : x.a.k==="km" ? ganz(x.hat)+" km" : x.a.k==="zeit" ? ganz(x.hat)+" Std." : x.a.k==="hoehe" ? ganz(x.hat)+" m" : ganz(x.hat))+'</b>'+({ kilo:"bewegt", km:"weit", zeit:"aktiv", hoehe:"bergauf", tage:"Tage", best:"Bestwerte", arten:"Übungen", ranks:"Ranks", siege:"Siege" }[x.a.k])+'</span>'; }).join("")+'</span></button>';
+  }
+  function abzeichenBlatt(){
+    zeigeBlatt("Deine Abzeichen", '<div class="eh-unter" style="margin-bottom:12px">Gerechnet aus deinem Tagebuch und deinen Ranks. Nichts verfällt, und nur du siehst sie.</div><div class="ab-wand">'
+      + abzeichen().map(function(x){ return '<div class="ab-z">'+medaille(x.a, x.n)+'<span><b>'+(x.n ? x.a.sag(x.hat) : x.a.name)+'</b><small>'+(x.ziel ? "Nächstes: "+x.a.sag(x.ziel) : "Alles erreicht")+'</small>'+(x.ziel ? '<u><i style="width:'+Math.max(2, Math.round(x.p*100))+'%"></i></u>' : '')+'</span></div>'; }).join("")+'</div>');
+  }
+  /* Was ein Training freigeschaltet hat: vorher gegen nachher */
+  function neueMarken(davor, jetzt){
+    if(!davor.length) return [];
+    var vor = abzeichen(davor), nach = abzeichen(davor.concat(jetzt).sort(function(a,b){ return new Date(a.am)-new Date(b.am); })), aus = [], namen = {};
+    nach.forEach(function(x, i){ if(x.n>vor[i].n) aus.push({ i:"abz", svg:medaille(x.a, x.n), t:x.a.sag(x.hat), u:"Neues Abzeichen", r:x.n }); });
+    jetzt.forEach(function(t){ namen[t.uebung] = 1; });
+    Object.keys(namen).forEach(function(u){ var a = stufe(u, davor), b = stufe(u, davor.concat(jetzt)); if(a && b && a.e===b.e && b.n>a.n) aus.push({ i:"stufe", t:u+": Stufe "+b.n, u:"Ab "+stufeSag(b, b.ab)+(b.ziel ? ", die nächste kommt bei "+stufeSag(b, b.ziel) : "")+".", r:b.n }); });
+    return aus.sort(function(a,b){ return b.r-a.r; });
+  }
+  /* ---- Als Naechstes ----
+     Was wirklich in Reichweite ist: der Platz ueber dir, die naechste Stufe
+     einer Uebung, das naechste Abzeichen. Kein Termin, keine Mahnung. */
+  function platzUeberMir(ch){
+    if((ch.scoreMode && ch.scoreMode!=="zahl") || ch.dir==="ziel" || istVorbei(ch)) return null;
+    var l = rangliste(ch.id), i = l.findIndex(function(c){ return c.userId===myUserId; }); if(i<1) return null;
+    var a = Number(l[i-1].v), b = Number(l[i].v), d = Math.round(Math.abs(a-b)*100)/100; if(!(a>0) || !(b>0)) return null;
+    return { platz:i, fehlt:d, wer:l[i-1].user, p:ch.dir==="low" ? a/b : b/a, sag:d ? "Noch "+zahlDe(d)+" "+(ch.unit||"")+" bis "+l[i-1].user : "Gleichauf mit "+l[i-1].user };
+  }
+  function naechsteZiele(){
+    trainingHolen(); var r = [], u = [], a = [], ab = Date.now()-45*864e5;
+    challenges.forEach(function(ch){ if(ch.groupId) return; var x = platzUeberMir(ch); if(x) r.push({ p:x.p, t:"Platz "+x.platz+" bei "+ch.title, s:x.sag, f:"s", z:rankZeichen(ch), tun:"openRank("+ch.id+")" }); });
+    meineUebungen().forEach(function(n){ var l = saetzeVon(n), x = stufe(n, l); if(!x || !x.ziel || new Date(l[l.length-1].am).getTime()<ab) return;
+      u.push({ p:x.p, t:n+": Stufe "+(x.n+1), s:stufeSag(x, x.m)+" von "+stufeSag(x, x.ziel), f:x.e==="km" ? "b" : x.e ? "g" : "s", z:rankZeichen({ unit:x.e || "min" }), tun:"uebungBlatt(this.dataset.n)", n:n }); });
+    if(saetzeVon().length) abzeichen().forEach(function(x){ if(x.ziel && x.v) a.push({ p:x.p, t:x.a.sag(x.ziel), s:"Abzeichen, "+Math.floor(x.p*100)+" % geschafft", f:"s", z:'<svg viewBox="0 0 24 24">'+x.a.z+'</svg>', tun:"abzeichenBlatt()" }); });
+    function nah(x, y){ return y.p-x.p; } r.sort(nah); u.sort(nah); a.sort(nah);
+    return [r.shift(), u.shift(), a.shift()].filter(Boolean).concat(r.concat(u, a).sort(nah)).slice(0,3);
+  }
+  function ring(z){ var l = 2*Math.PI*21, innen = z.z.replace(/^<svg[^>]*>|<\/svg>$/g, ""); return '<svg class="rg f'+z.f+'" viewBox="0 0 48 48" aria-hidden="true"><circle class="r0" cx="24" cy="24" r="21"/><circle class="r1" cx="24" cy="24" r="21" stroke-dasharray="'+(l*Math.max(.03, Math.min(1, z.p))).toFixed(1)+' '+l.toFixed(1)+'"/><g class="z" transform="translate(14 14) scale(.84)">'+(innen.charAt(0)==="<" ? innen : '')+'</g></svg>'; }
+  function zieleKarte(){
+    var l = naechsteZiele(); if(!l.length) return "";
+    return '<div class="zi"><div class="zi-h">Als Nächstes</div>'+l.map(function(z){ return '<button'+(z.n ? ' data-n="'+esc(z.n)+'"' : '')+' onclick="'+z.tun+'">'+ring(z)+'<span><b>'+esc(z.t)+'</b><small>'+esc(z.s)+'</small></span><em aria-hidden="true">›</em></button>'; }).join("")+'</div>';
+  }
+  /* Womit es gerade am besten vorangeht: Zuwachs der letzten 30 Tage, aus
+     dem Tagebuch gerechnet. Was nicht gewachsen ist, steht nicht da. */
+  function steigerungKacheln(){
+    var l = meineUebungen().map(function(u){ var p = messFortschritt(u); return p && p.wert>=1 ? { u:u, p:p.wert, f:fortschritt(u) } : null; }).filter(Boolean).sort(function(a,b){ return b.p-a.p; }).slice(0,3);
+    return l.length ? '<div class="sec"><h2>Am meisten gesteigert</h2></div><div class="kt">'+l.map(function(x){ return '<button data-n="'+esc(x.u)+'" onclick="uebungBlatt(this.dataset.n)"><small>'+esc(x.u)+'</small><b>+'+zahlDe(Math.round(x.p))+' %</b><small>'+satzText(x.f.beste.satz)+'</small>'+verlaufBild(x.f, 90, 30)+'</button>'; }).join("")+'</div><div class="eh-unter kt-u">In den letzten '+FORTSCHRITT_TAGE+' Tagen, darunter dein Bestwert.</div>' : '';
+  }
+  /* Schlaf und Gewicht kommen mit von der Uhr. Vorher sah man sie
+     nur, wer auf „Koerperwerte“ tippte. */
+  function koerperKacheln(){
+    koerperHolen(); var ab = Date.now()-21*864e5;
+    var l = ["gewicht","kfa","schlaf"].map(function(f){ return [f, koerperReihe(f).filter(function(x){ return new Date(x.am)>=ab; }).slice(-14)]; }).filter(function(x){ return x[1].length; }).slice(0,3);
+    return l.length ? '<div class="kt">'+l.map(function(x){ var d = KOERPER[x[0]], r = x[1]; return '<button onclick="koerperBlatt()"><small>'+({ gewicht:"Gewicht" }[x[0]]||d[0])+'</small><b>'+zahlDe(r[r.length-1].w)+' <i>'+d[1]+'</i></b>'+verlaufBild({ tage:r }, 90, 30)+'</button>'; }).join("")+'</div>' : '';
+  }
+
   /* ---- Der Abschnitt im Profil ---- */
   var trainingAlles = false;
   function trainingBlock(){
     trainingHolen(); setTimeout(uhrStill, 400);
     var tage = trainingstage(), html = uhrKarte() + wocheBlock(tage)
       + '<button class="eh-knopf tb-los" onclick="satzBlatt()">＋ Training eintragen</button>'
-      + schnellLeiste()
+      + schnellLeiste() + (tage.length ? zieleKarte() : '')
       + '<div class="rk-hilfen ls-tun"><button class="eh-tun" onclick="leistungBlatt()">Leistungsstand</button><button class="eh-tun" onclick="koerperBlatt()">Körperwerte</button>'
-      + '<button class="eh-tun" onclick="uhrTippen()">'+(uhrBruecke() && merker("uhr_an") ? "Trainings holen" : "Apps verbinden")+'</button></div>';
+      + '<button class="eh-tun" onclick="uhrTippen()">'+(uhrBruecke() && merker("uhr_an") ? "Jetzt abgleichen" : "Apps verbinden")+'</button></div>'
+      + uhrZeile();
     if(!tage.length) return html + '<div class="eh-leer"><b>Dein Tagebuch ist noch leer</b>'
       + '<div class="eh-unter">Trag ein, was du machst: Gewichte, Läufe, Fußball. Hier siehst du dann alles nach Tagen und wie du dich steigerst. Nur du siehst das.</div></div>';
     html += '<div class="eh-kopf tr-kopf"><div class="sec"><h2>Tagebuch</h2></div><button class="eh-neu" onclick="tagebuchBlatt()">Kalender</button></div>'
-      + tage.slice(0,3).map(tagKarte).join("");
+      + tage.slice(0,2).map(tagKarte).join("");
+    html += '<div class="sec"><h2>Deine Leistung</h2></div>' + abzeichenReihe() + wochenBild(tage) + steigerungKacheln() + vorschlagBlock();
     var alle = meineUebungen(), zeigen = trainingAlles ? alle : alle.slice(0,4);
     html += '<div class="sec"><h2>Fortschritt</h2></div>' + zeigen.map(function(u){
       var f = fortschritt(u);
       return '<button class="eh-karte" data-n="'+esc(u)+'" onclick="uebungBlatt(this.dataset.n)">'
-        + '<span class="eh-mid"><span class="eh-t">'+esc(u)+'</span><br><span class="eh-s">'+satzText(f.letzter)+' · '+tagName(f.letzter.am)+'</span></span>'
+        + '<span class="eh-mid"><span class="eh-t">'+esc(u)+'</span><br><span class="eh-s">'+satzText(f.letzter)+' · '+tagName(f.letzter.am)+'</span>'+stufeBalken(u)+'</span>'
         + verlaufBild(f, 72, 34)
         + (f.plus===null ? '' : '<span class="tr-plus'+(f.plus>0?' gut':'')+'">'+plusText(f.plus)+'</span>')+'</button>';
     }).join("");
     if(alle.length>4) html += '<button class="tr-mehr" onclick="trainingAlles=!trainingAlles;renderProfile()">'+(trainingAlles?"Weniger zeigen":"Alle "+alle.length+" Übungen")+'</button>';
+    var k = koerperKacheln(); if(k) html += '<div class="sec"><h2>Körper</h2></div>'+k;
     return html;
   }
   /* Die vier Uebungen, die jetzt am ehesten dran sind: erst die, die man
@@ -12108,9 +12395,9 @@
     diese.forEach(function(d){ s = s.concat(d.saetze); });
     var kreise = ["Mo","Di","Mi","Do","Fr","Sa","So"].map(function(n,i){
       var d = new Date(mo); d.setDate(d.getDate()+i);
-      var w = tagWert(d), an = diese.some(function(x){ return x.tag===w; }), neu = an && w===heute && frischerTag!==w; if(neu) frischerTag = w;
+      var w = tagWert(d), der = diese.find(function(x){ return x.tag===w; }), an = !!der, z = an && einheitenVon(der.saetze), neu = an && w===heute && frischerTag!==w; if(neu) frischerTag = w;
       return '<button class="tb-d'+(an?' an':'')+(w===heute?' heute':'')+(neu?' frisch':'')+'"'+(w>heute?' disabled':'')+' onclick="tagebuchBlatt(\''+w+'\')" aria-label="'
-        + tagKurz(d)+(an?', trainiert':'')+'">'+n+'<b>'+d.getDate()+'</b></button>'; }).join("");
+        + tagKurz(d)+(an?', trainiert':'')+'">'+n+'<b>'+d.getDate()+'</b><em>'+(z ? ["g","b","s"].filter(function(f){ return z[f]; }).map(function(f){ return '<i class="f'+f+'"></i>'; }).join("") : '')+'</em></button>'; }).join("");
     var teile = summeTeile(summe(s));
     if(teile.length>2) teile = teile.filter(function(x){ return x[1]!=="Sätze" && x[1]!=="Satz"; });   /* drei Zahlen passen, vier nicht */
     teile = teile.slice(0,2);
@@ -12188,7 +12475,7 @@
     var tage = trainingstage().map(function(d){
       return { am:d.am, s:d.saetze.filter(function(t){ return t.uebung===u; }) }; }).filter(function(d){ return d.s.length; });
     zeigeBlatt(u,
-        '<div class="ep-zahlen">'+z.map(function(x){ return '<div><b>'+x[0]+'</b>'+x[1]+'</div>'; }).join("")+'</div>'
+        '<div class="ep-zahlen">'+z.map(function(x){ return '<div><b>'+x[0]+'</b>'+x[1]+'</div>'; }).join("")+'</div>' + stufeBalken(u)
       + (f.mitGewicht ? '<div class="ls-fuss">„Etwa 1×“ ist aus deinem besten Satz geschätzt: so viel Gewicht ginge wohl bei einer einzigen Wiederholung.</div>' : '')
       + (f.tage.length>1 ? '<div class="tr-gross"><div class="ls-kopf"><b>'+(f.mitGewicht ? "Deine Kraft, geschätzt für 1×" : f.art==="strecke" ? "Kilometer je Trainingstag" : f.art==="zeit" ? "Längste Zeit je Trainingstag" : "Meiste Wiederholungen je Trainingstag")+'</b></div>'+verlaufBild(f,320,130)
           + '<div class="tr-achse"><span>'+tagKurz(f.tage[0].am)+' · '+wert(f.tage[0].w)+'</span><span>'+tagKurz(f.tage[f.tage.length-1].am)+' · '+wert(f.tage[f.tage.length-1].w)+'</span></div></div>'
@@ -12357,7 +12644,12 @@
     var ex = extraLesen();
     if(typeof ex==="string"){ info.textContent = ex; return; }
     /* Woher es kam, steht in keinem Feld und ginge beim Aendern verloren */
-    if(satzAendern && extraVon(satzAendern).von) (ex = ex||{}).von = extraVon(satzAendern).von;
+    if(satzAendern && extraVon(satzAendern).von){
+      var davor = extraVon(satzAendern), leer = UHR_FELDER.filter(function(f){ return davor[f] && !(ex && ex[f]); });
+      (ex = ex||{}).von = davor.von;
+      /* Was jemand von Hand geleert hat, traegt der Abgleich nicht wieder ein */
+      if(leer.length) merker("uhr_gesehen_"+myUserId, (merker("uhr_gesehen_"+myUserId)||[]).concat(leer.map(function(f){ return "-"+satzAendern.id+f; })).slice(-3000));
+    }
     if(ex) t.extra = ex;
     var tag = document.getElementById("tr-tag").value || tagWert(new Date());
     if(tag>tagWert(new Date())){ info.textContent = "Der Tag liegt in der Zukunft."; return; }
@@ -12507,7 +12799,9 @@
       + '<div class="ls-fuss">Geht mit GPX, TCX und FIT aus Strava, Garmin, Komoot und anderen, einzeln oder als ZIP. Die Datei bleibt auf deinem Gerät, gespeichert wird nur, was du danach auswählst.</div>';
     zeigeBlatt("Apps verbinden", android
       ? '<div class="eh-unter">Deine Trainings aus Strava, Fitbit und Co. kommen über Health Connect in dein Tagebuch, die Gesundheits-Zentrale von Android. Nur du siehst sie.</div>'
-        + (uhrBruecke() ? '<button class="eh-knopf" onclick="uhrHolen()">Trainings holen</button>'
+        + (uhrBruecke() ? (uhrAuto()
+            ? '<div class="set-group" style="margin:12px 0"><div class="set-row"><div><div class="sl">Von selbst übernehmen</div><div class="sh">Bei jedem Öffnen von rankit'+(uhrWann() ? ', zuletzt '+uhrWann() : '')+'</div></div><div class="toggle on" role="switch" aria-checked="true" aria-label="Von selbst übernehmen" onclick="uhrSchalten()"><div class="knob"></div></div></div></div><button class="eh-knopf" onclick="uhrHolen()">Jetzt abgleichen</button>'+(uhrLetzte && uhrLetzte.wer===myUserId ? uhrLetzte.html : '')
+            : '<div class="eh-unter">Einmal verbinden, danach kommt Neues bei jedem Öffnen von selbst, auch Schlaf, Ruhepuls und Gewicht. Du kannst alles einzeln verwerfen und es jederzeit ausschalten.</div><button class="eh-knopf" onclick="uhrVerbinden()">Verbinden</button>'+(merker("uhr_an") ? '<button class="eh-knopf zwei" onclick="uhrHolen()">Nur einmal holen und auswählen</button>' : ''))
           : '<button class="eh-knopf" onclick="location.href=\'laden.html\'">'+(alteHuelle() ? "Neue App holen" : "Android-App holen")+'</button><div class="ls-fuss">'+(alteHuelle() ? "Deine App ist noch die alte. Die neue holt Puls, Strecke und Kalorien zuverlässiger." : "Das automatische Holen geht nur in der Android-App von rankit, mit Android 14 oder neuer.")+'</div>')
         + '<div class="tr-info" id="uhr-info" aria-live="polite"></div>'
         + '<div class="sec"><h2>Einmal freigeben</h2></div><div class="eh-unter">Jede App muss ihre Trainings einmal für Health Connect freigeben. Die Menüs können bei dir etwas anders heißen.</div>'
@@ -12714,16 +13008,21 @@
   function uhrRechte(){ if(uhrBruecke()) HUELLE.uhrEinstellungen(); }
   /* Vollstaendig heisst: Puls und Kalorien sind da. Alles andere wird noch
      einmal nachgeschlagen, denn oft kommt der Puls erst Stunden spaeter an. */
-  function uhrFertige(){ return training.filter(function(t){ var x = extraVon(t); return t.weg || (x.puls && x.kcal); }).map(function(t){ return t.id; }); }
+  function uhrFertige(still){
+    /* Leise wird nur noch die letzte Woche nachgeschlagen: was bis dahin keinen
+       Kalorien hat, bekommt auch keine mehr. */
+    var alt = still ? Date.now()-7*864e5 : 0;
+    return training.filter(function(t){ var x = extraVon(t); return t.weg || (x.puls && x.kcal) || (alt && new Date(t.am).getTime()<alt); }).map(function(t){ return t.id; }); }
+  var uhrFuer = null;
   function uhrHolen(fragen){
     if(!uhrBruecke()){ uhrBlatt(); return; }
     if(!brauchtKonto("Dann kannst du deine Uhr verbinden.", uhrBlatt)) return;
-    trainingHolen(); uhrLauf();
+    trainingHolen(); uhrLauf(); uhrFuer = myUserId;
     HUELLE.uhr(JSON.stringify({ fragen:!!fragen, fertig:uhrFertige() }));
   }
   /* Was gerade passiert, Schritt fuer Schritt. Bei hundert Trainings dauert
      es ein paar Sekunden, und ein stehendes "Hole ..." sieht nach Absturz aus. */
-  var UHR_SCHRITTE = [["rechte","Erlaubnis"],["trainings","Trainings suchen"],["werte","Strecke, Puls und Kalorien"],["koerper","Schlaf und Körperwerte"]];
+  var UHR_SCHRITTE = [["rechte","Erlaubnis"],["trainings","Trainings suchen"],["werte","Strecke, Tempo und Höhenmeter"],["koerper","Schlaf und Körperwerte"]];
   function uhrLauf(){
     zeigeBlatt("Deine Apps", '<div class="ul" id="uhr-lauf"><div class="ul-ring"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52"/><circle class="an" id="ul-bogen" cx="60" cy="60" r="52" pathLength="100"/></svg><div><b id="ul-zahl">0</b><span id="ul-was">von 100</span></div></div>'
       + '<div class="ul-schritte" aria-live="polite">'+UHR_SCHRITTE.map(function(x){ return '<div data-s="'+x[0]+'"><i></i><span>'+x[1]+'</span><small></small></div>'; }).join("")+'</div></div>');
@@ -12745,9 +13044,9 @@
      eingetragen: es steht nur eine Karte da, und ein Tipp zeigt alles. */
   var uhrNeu = null, uhrStillAm = 0;
   function uhrStill(){
-    if(!uhrBruecke() || !myUserId || !merker("uhr_an") || Date.now()-uhrStillAm < 3e5) return;
-    uhrStillAm = Date.now(); trainingHolen();
-    HUELLE.uhr(JSON.stringify({ still:true, fertig:uhrFertige() }));
+    if(!uhrBruecke() || !myUserId || !(merker("uhr_an") || uhrAuto()) || Date.now()-uhrStillAm < 6e4) return;
+    uhrStillAm = Date.now(); trainingHolen(); uhrFuer = myUserId;
+    HUELLE.uhr(JSON.stringify({ still:true, fertig:uhrFertige(true) }));
   }
   function uhrStillDa(d){
     var l = uhrLesen(d).liste.filter(function(x){ return x.an; }), vorher = uhrNeu && uhrNeu.n;
@@ -12756,7 +13055,15 @@
   }
   function uhrKurz(t){ var v = extraVon(t).von; return t.uebung+", "+satzText(t)+(v ? " · "+v : ""); }
   function uhrKarte(){
+    var offen = uhrNeueTrainings();
+    if(offen.length===1 && istGanz(offen[0])) return '<div class="nt"><div class="nt-k">Neu in deinem Tagebuch</div>'+ganzKarte(offen[0], true)+neuKnoepfe(offen[0].id)+'</div>';
+    if(offen.length){
+      var da = {}; offen.forEach(function(t){ da[farbeVon(t)] = 1; });
+      return '<div class="nt"><div class="nt-k"><b>'+(offen.length===1 ? "1 neues Training" : offen.length+" neue Trainings")+'</b>'+summeTeile(summe(offen)).filter(function(x){ return x[1]!=="Sätze"; }).map(function(x){ return x[0]; }).join(" · ")+'</div>'+farbLegende(da)
+        + '<div class="nt-tun"><button class="eh-knopf" onclick="uhrNeuBlatt()">Ansehen und entscheiden</button><div><button class="eh-tun" onclick="uhrBehalten()">Alle behalten</button></div></div></div>';
+    }
     if(alteHuelle()) return '<button class="uk" onclick="location.href=\'laden.html\'"><i class="ton-b">'+ICON_FUNKE+'</i><span><b>Neue App für dein Handy</b><small>Bis an den Rand, mit Vibration und genaueren Daten von deiner Uhr</small></span><em>›</em></button>';
+    if(uhrBruecke() && uhrAuto()===null) return '<button class="uk" onclick="uhrVerbinden()"><i class="ton-g">'+ICON_FUNKE+'</i><span><b>Trainings von selbst übernehmen</b><small>Ein Tipp, und alles aus Strava, Samsung Health und Co. landet ab jetzt in deinem Tagebuch, auch Schlaf und Gewicht. Nur du siehst es.</small></span><em>›</em></button>';
     if(!uhrNeu || uhrNeu.wer!==myUserId) return "";
     return '<button class="uk" onclick="uhrZeigen(uhrNeu.d)"><i class="ton-g">'+ICON_FUNKE+'</i><span><b>'+(uhrNeu.n===1 ? "Ein neues Training" : uhrNeu.n+" neue Trainings")+' für dein Tagebuch</b><small>'+esc(uhrNeu.text)+'</small></span><em>›</em></button>';
   }
@@ -12774,12 +13081,23 @@
   window.huelle = function(was, d){
     if(was==="raender") randSetzen(d);
     else if(was==="uhr-stand") uhrStand(d);
-    else if(was==="uhr-da"){ if(!myUserId || !d) return; if(d.still) uhrStillDa(d); else if(document.getElementById("uhr-lauf")) uhrZeigen(d); }
+    else if(was==="uhr-da"){
+      /* Inzwischen ein anderes Konto? Dann gehoeren die Daten nicht hierher. */
+      if(!myUserId || !d || (uhrFuer && uhrFuer!==myUserId)) return;
+      if(!d.fehler && (uhrAuto() || uhrVerbindet)){ uhrAnnehmen(d); return; }
+      uhrVerbindet = false;
+      if(d.still) uhrStillDa(d); else if(document.getElementById("uhr-lauf")) uhrZeigen(d); }
     else if(was==="da"){ if(currentViewName==="me") uhrStill(); }
   };
+  /* Bleibt rankit offen, wird alle zehn Minuten nachgesehen */
+  setInterval(function(){ if(!document.hidden && uhrAuto()) uhrStill(); }, 6e5);
   function uhrZahl(v, von, bis){ v = Number(v); return isFinite(v) && v>=von && v<=bis ? v : null; }
   function uhrReich(t){ return (t.strecke ? 1 : 0)+Object.keys(EXTRAS).filter(function(k){ return extraVon(t)[k]; }).length; }
   function uhrText(x, lang){ return typeof x==="string" ? x.replace(/\s+/g," ").trim().slice(0,lang) : ""; }
+  /* Dasselbe Training ist es erst, wenn sich die Zeiten ueberwiegend decken.
+     Vorher reichte eine Minute, und das Krafttraining gleich nach dem Lauf
+     galt als doppelt. */
+  function uhrDeckt(a, b, c, d){ return Math.min(b, d)-Math.max(a, c) > Math.min(b-a, d-c)/2; }
   var UHR_FELDER = ["puls","pulsMax","kcal","hoehe","takt","watt"];
   function uhrLesen(d){
     var gesehen = merker("uhr_gesehen_"+myUserId) || [], liste = [], jetzt = Date.now(), mehr = d.mehr||0;
@@ -12798,7 +13116,7 @@
       if(alt){
         /* Steht schon im Tagebuch. Fehlte damals etwas (kein Recht, oder der
            Puls war noch nicht da), laesst es sich jetzt nachtragen. */
-        var plus = {}, n = 0; Object.keys(ex).forEach(function(f){ if(extraVon(alt)[f]==null && (f!=="hoehe" || alt.strecke || t.strecke)){ plus[f] = ex[f]; n++; } });
+        var plus = {}, n = 0; Object.keys(ex).forEach(function(f){ if(extraVon(alt)[f]==null && gesehen.indexOf("-"+alt.id+f)<0 && (f!=="hoehe" || alt.strecke || t.strecke)){ plus[f] = ex[f]; n++; } });
         var weg = !alt.strecke && !alt.wdh && t.strecke ? t.strecke : null;
         if(n || weg) liste.push({ t:alt, plus:plus, weg:weg, von:0, bis:0, doppelt:false, an:gesehen.indexOf("+"+x.id)<0 });
         return;
@@ -12810,12 +13128,13 @@
       /* Zwei Apps melden denselben Lauf, oder man hat ihn schon getippt. Von
          Hand steht nur der Tag fest, aus einer App die genaue Zeit: der Lauf
          am Abend ist nicht der vom Morgen. */
-      var selbst = training.some(function(y){ if(y.weg) return false; var a = new Date(y.am).getTime();
-        return extraVon(y).von ? a<ende && am.getTime()<a+(y.dauer||0)*1000 : y.uebung===t.uebung && tagWert(y.am)===tagWert(am); });
-      var gleiche = liste.filter(function(y){ return y.von<ende && am.getTime()<y.bis; }), doppelt = selbst || gleiche.length>0;
+      var hand = null, selbst = training.some(function(y){ if(y.weg) return false; var a = new Date(y.am).getTime();
+        if(!extraVon(y).von && y.uebung===t.uebung && tagWert(y.am)===tagWert(am)) hand = y;
+        return extraVon(y).von ? uhrDeckt(a, a+(y.dauer||0)*1000, am.getTime(), ende) : y.uebung===t.uebung && tagWert(y.am)===tagWert(am); });
+      var gleiche = liste.filter(function(y){ return uhrDeckt(y.von, y.bis, am.getTime(), ende); }), doppelt = selbst || gleiche.length>0;
       /* Strava kennt keinen Puls, die Uhr schon: angehakt wird, wer mehr weiss */
       if(!selbst && gleiche.length===1 && gleiche[0].an && uhrReich(t)>uhrReich(gleiche[0].t)){ gleiche[0].an = false; gleiche[0].doppelt = true; doppelt = false; }
-      liste.push({ t:t, von:am.getTime(), bis:ende, doppelt:doppelt, an:!doppelt && gesehen.indexOf(x.id)<0 });
+      liste.push({ t:t, von:am.getTime(), bis:ende, doppelt:doppelt, hand:hand, kennt:gesehen.indexOf(x.id)>=0, an:!doppelt && gesehen.indexOf(x.id)<0 });
     });
     /* Erst Bekanntes heraus, dann kuerzen. Andersherum kam bei jedem Holen
        dasselbe, und alles Aeltere nie. */
@@ -12899,26 +13218,116 @@
     var n = uhrFunde.filter(function(x){ return x.an && !x.plus; }).length, m = uhrFunde.filter(function(x){ return x.an && x.plus; }).length, k = uhrTage.length && uhrTage.an, b = document.getElementById("uhr-los");
     b.disabled = !n && !k && !m; b.textContent = n ? (n===1 ? "1 Training übernehmen" : n+" Trainings übernehmen") : m ? (m===1 ? "1 Training ergänzen" : m+" Trainings ergänzen") : k ? "Körperwerte übernehmen" : "Nichts ausgewählt";
   }
-  function uhrEintragen(){
-    var neu = uhrFunde.filter(function(x){ return x.an && !x.plus; }).map(function(x){ return x.t; }), dazu = uhrFunde.filter(function(x){ return x.an && x.plus; });
-    /* Abgewaehltes steht beim naechsten Mal wieder da, aber ohne Haken */
-    merker("uhr_gesehen_"+myUserId, (merker("uhr_gesehen_"+myUserId)||[]).concat(uhrFunde.map(function(x){ return (x.plus ? "+" : "")+x.t.id; })).slice(-1000));
-    if(uhrZip && uhrZip.length) merker("zip_"+myUserId, (merker("zip_"+myUserId)||[]).concat(uhrZip).slice(-5000));
+  function uhrEinbauen(neu, dazu, tage){
     training = training.concat(neu);
     dazu.forEach(function(x){
       var i = training.findIndex(function(y){ return y.id===x.t.id; }); if(i<0) return;
       var t = {}, e = {}; Object.keys(training[i]).forEach(function(f){ t[f] = training[i][f]; });
       Object.keys(extraVon(t)).forEach(function(f){ e[f] = t.extra[f]; }); Object.keys(x.plus).forEach(function(f){ e[f] = x.plus[f]; });
       t.extra = e; if(x.weg) t.strecke = x.weg; t.neu = true; training[i] = t; });
-    if(uhrTage.an) uhrTage.forEach(function(z){
+    tage.forEach(function(z){
       var da = koerper.find(function(k){ return k.tag===z.tag; }), m = {};
       if(da) Object.keys(da).forEach(function(f){ m[f] = da[f]; }); Object.keys(z).forEach(function(f){ m[f] = z[f]; }); m.neu = true;
       koerper = koerper.filter(function(k){ return k!==da; }).concat(m); });
-    trainingMerken(); koerperMerken(); trainingAbgleichen(); closeSheetModal();
+    trainingMerken(); koerperMerken(); trainingAbgleichen();
+  }
+  function uhrEintragen(){
+    var neu = uhrFunde.filter(function(x){ return x.an && !x.plus; }).map(function(x){ return x.t; }), dazu = uhrFunde.filter(function(x){ return x.an && x.plus; });
+    /* Abgewaehltes steht beim naechsten Mal wieder da, aber ohne Haken */
+    merker("uhr_gesehen_"+myUserId, (merker("uhr_gesehen_"+myUserId)||[]).concat(uhrFunde.map(function(x){ return (x.plus ? "+" : "")+x.t.id; })).slice(-3000));
+    if(uhrZip && uhrZip.length) merker("zip_"+myUserId, (merker("zip_"+myUserId)||[]).concat(uhrZip).slice(-5000));
+    uhrEinbauen(neu, dazu, uhrTage.an ? uhrTage : []);
+    closeSheetModal();
     if(currentViewName==="me") renderProfile();
     if(!neu.length){ ruettel("gut"); kurzMeldung(dazu.length ? (dazu.length===1 ? "Training ergänzt." : dazu.length+" Trainings ergänzt.") : "Körperwerte übernommen."); return; }
     lobUebernommen(neu);
   }
+
+  /* ---------- VON SELBST ----------
+     Ein Tipp verbindet, danach gleicht rankit bei jedem Oeffnen ab. Neues
+     steht sofort im eigenen Tagebuch, das nur man selbst sieht, und wartet
+     dort auf eine Entscheidung: behalten, verwerfen oder veroeffentlichen.
+     Wer nichts tippt, behaelt. Veroeffentlicht wird nie etwas von selbst.
+     Der Schalter haengt am Konto: wer sich auf demselben Handy anmeldet,
+     bekommt nicht die Gesundheitsdaten des anderen. */
+  var uhrVerbindet = false, uhrWartet = null, uhrLetzte = null, uhrRunden = 0;
+  function uhrAuto(w){ return w===undefined ? merker("uhr_auto_"+myUserId) : merker("uhr_auto_"+myUserId, w); }
+  function uhrNeuIds(l){ if(l){ merker("uhr_neu_"+myUserId, l); return l; } return merker("uhr_neu_"+myUserId)||[]; }
+  function uhrNeueTrainings(){ var l = uhrNeuIds(); return l.length ? training.filter(function(t){ return !t.weg && l.indexOf(t.id)>=0; }).sort(function(a,b){ return new Date(b.am)-new Date(a.am); }) : []; }
+  function uhrVerbinden(){
+    if(!uhrBruecke()){ uhrBlatt(); return; }
+    if(!brauchtKonto("Dann kannst du deine Uhr verbinden.", uhrVerbinden)) return;
+    uhrVerbindet = true; uhrHolen();
+  }
+  function uhrSchalten(){ uhrAuto(!uhrAuto()); ruettel("gut"); if(uhrAuto()){ uhrVerbinden(); return; } uhrBlatt(); if(currentViewName==="me") renderProfile(); }
+  function uhrWann(){ var z = merker("uhr_am_"+myUserId); if(!z) return ""; var min = Math.round((Date.now()-z)/6e4), d = new Date(z);
+    return min<1 ? "gerade eben" : min<60 ? "vor "+min+" Min." : tagName(z).toLowerCase().replace(/^(mo|di|mi|do|fr|sa|so)/, function(x){ return x.charAt(0).toUpperCase()+x.slice(1); })+", "+zwei(d.getHours())+":"+zwei(d.getMinutes()); }
+  function uhrZeile(){
+    if(!uhrBruecke() || !uhrAuto()) return "";
+    return '<button class="us" onclick="uhrBlatt()"><i></i><span>Neues kommt von selbst'+(uhrWann() ? ', zuletzt abgeglichen '+uhrWann() : '')+'</span></button>';
+  }
+  /* Von Hand Getipptes und der Eintrag aus der Uhr sind dasselbe Training,
+     wenn sie am selben Tag bis auf ein Zehntel gleich gross sind. */
+  function uhrGleich(a, b){ function nah(x, y){ return x && y && Math.abs(x-y)<=Math.max(x, y)*.1; } return a.strecke && b.strecke ? nah(a.strecke, b.strecke) : nah(a.dauer, b.dauer); }
+  function uhrAnnehmen(d){
+    var wer = myUserId, laut = !d.still || !!document.getElementById("uhr-lauf") && document.getElementById("blattmodal").classList.contains("show");
+    /* Erst muss das Tagebuch da sein. Auf einem neuen Handy ist es kurz leer,
+       dann kaeme alles ein zweites Mal und ueberschriebe, was man geaendert hat. */
+    if(sb && !merker("tagebuch_da_"+wer)){
+      uhrWartet = { d:d, wer:wer }; trainingAbgleichen();
+      setTimeout(function(){ if(!uhrWartet || uhrWartet.d!==d) return; uhrWartet = null; uhrVerbindet = false;
+        if(laut){ uhrBlatt(); document.getElementById("uhr-info").textContent = "Dein Tagebuch ließ sich gerade nicht laden. Prüf dein Internet und versuch es gleich noch einmal."; } }, 15000);
+      return;
+    }
+    if(uhrVerbindet){ uhrAuto(true); merker("uhr_an", 1); uhrVerbindet = false; }
+    var l = uhrLesen(d), neu = [], dazu = l.liste.filter(function(x){ return x.plus; }), gesehen = merker("uhr_gesehen_"+wer)||[];
+    l.liste.forEach(function(x){
+      if(x.plus || x.kennt) return;
+      if(x.an){ neu.push(x.t); return; }
+      if(!x.hand || neu.some(function(t){ return t.id===x.t.id; })) return;      /* zwei Apps, ein Training */
+      if(uhrGleich(x.hand, x.t)){ var plus = {}, e = extraVon(x.t); Object.keys(e).forEach(function(f){ if(extraVon(x.hand)[f]==null) plus[f] = e[f]; }); dazu.push({ t:x.hand, plus:plus, weg:null }); x.hand = null; }
+      else if(!l.liste.some(function(y){ return y!==x && !y.plus && y.an && uhrDeckt(y.von, y.bis, x.von, x.bis); })) neu.push(x.t);
+    });
+    merker("uhr_gesehen_"+wer, gesehen.concat(l.liste.filter(function(x){ return !x.plus && !x.kennt; }).map(function(x){ return x.t.id; })).slice(-3000));
+    merker("uhr_am_"+wer, Date.now());
+    uhrNeu = null; uhrLetzte = { wer:wer, html:uhrLuecken(d, l.liste, 0) };
+    if(neu.length) uhrNeuIds(uhrNeueTrainings().map(function(t){ return t.id; }).concat(neu.map(function(t){ return t.id; })));
+    if(neu.length || dazu.length || l.tage.length) uhrEinbauen(neu, dazu, l.tage);
+    if(document.getElementById("uhr-lauf")) closeSheetModal();
+    if(currentViewName==="me" && istMeinProfil()) renderProfile();
+    /* Mehr als 150 auf einmal gibt die App nicht heraus. Der Rest kommt leise hinterher. */
+    if(l.mehr && neu.length && uhrRunden++<5){ uhrStillAm = 0; setTimeout(uhrStill, 300); } else uhrRunden = 0;
+    if(neu.length){
+      var ruhig = currentViewName==="me" && !document.hidden && !document.querySelector(".modal.show, .lob.show"), jung = neu.every(function(t){ return Date.now()-new Date(t.am)<48*36e5; });
+      if(laut || (jung && ruhig)) lobUebernommen(neu, true);
+    } else if(laut){
+      if(dazu.length) kurzMeldung(dazu.length===1 ? "1 Training ergänzt." : dazu.length+" Trainings ergänzt.");
+      else if(l.tage.length) kurzMeldung("Körperwerte übernommen.");
+      else if(!d.gesamt && !(d.trainings||[]).length && !(d.koerper||[]).length && !training.length){ uhrBlatt(); document.getElementById("uhr-info").innerHTML = "In Health Connect liegt aus den letzten "+(d.tage||30)+" Tagen nichts. Gib deine App unten einmal frei."; }
+      else if(d.rechte && d.rechte.EXERCISE===false) uhrBlatt();
+      else kurzMeldung("Alles ist auf dem neuesten Stand.");
+    }
+  }
+  function neuKnoepfe(id){
+    var i = ' data-i="'+esc(id)+'"';
+    return '<div class="nt-tun"><button class="eh-knopf"'+i+' onclick="lobZu();uhrBehalten([this.dataset.i])">Behalten</button><div><button class="eh-tun"'+i+' onclick="lobZu();trainingTeilen(this.dataset.i)">Veröffentlichen</button><button class="eh-tun"'+i+' onclick="lobZu();trainingWeg(this.dataset.i)">Verwerfen</button></div></div>';
+  }
+  function uhrBehalten(ids){
+    uhrNeuIds(ids ? uhrNeuIds().filter(function(x){ return ids.indexOf(x)<0; }) : []);
+    ruettel("gut"); trainingNeuZeigen(); kurzMeldung("Steht in deinem Tagebuch. Nur du siehst es.");
+  }
+  var uhrNeuMenge = 8;
+  function uhrNeuBlatt(bleib){
+    var l = uhrNeueTrainings(), box = document.getElementById("blatt-b"), oben = box.scrollTop; if(!l.length){ closeSheetModal(); return; }
+    if(bleib!==true) uhrNeuMenge = 8;
+    zeigeBlatt("Neu in deinem Tagebuch", '<div class="ul-kopf"><b>'+(l.length===1 ? "1 Training" : l.length+" Trainings")+'</b><span>Wer nichts tippt, behält. Öffentlich wird nur, was du veröffentlichst.</span></div>'
+      + (l.length>1 ? '<button class="eh-knopf zwei" style="margin:0 0 12px" onclick="uhrBehalten()">Alle behalten</button>' : '')
+      + '<div id="nt-liste">'+l.slice(0, uhrNeuMenge).map(function(t){ return '<div class="nt">'+ganzKarte(t, true)+neuKnoepfe(t.id)+'</div>'; }).join("")+'</div>'
+      + (l.length>uhrNeuMenge ? '<button class="tr-mehr" onclick="uhrNeuMenge+=8;uhrNeuBlatt(true)">Noch '+(l.length-uhrNeuMenge)+' zeigen</button>' : ''));
+    if(bleib===true) box.scrollTop = oben;
+  }
+  function trainingTeilen(id){ var t = training.find(function(x){ return x.id===id && !x.weg; }); if(t) messenZeigen("Veröffentlichen", messTraining(t), 0); }
+
   function uhrZurueck(neu){
     neu.forEach(function(t){ var da = training.find(function(y){ return y.id===t.id; }); if(da) da.weg = true; });
     trainingMerken(); trainingAbgleichen(); if(currentViewName==="me") renderProfile();
@@ -13095,12 +13504,31 @@
      Das Tagebuch sieht nur man selbst. Darum wandert keine Zahl von
      selbst hinüber: der Bestwert steht schon im Formular, abschicken
      muss man ihn. Foto oder Video ist freiwillig. */
+  /* Neunzig Minuten Fussball in Sekunden liest keiner */
+  function messZeit(u, s){ var min = s>=600; return { titel:u+": längste Zeit", einheit:min ? "Min." : "Sek.", kat:"fitness", wert:min ? Math.round(s/60) : s, regeln:"Am Stück, ohne Pause. Zeit in "+(min ? "Minuten" : "Sekunden")+"." }; }
+  /* Tempo zaehlt ab einer Mindeststrecke, sonst gewinnt der kuerzeste Sprint */
+  function messTempo(u, saetze){
+    var rad = /radfahren|ergometer/i.test(u), stufen = rad ? [10,20,50,100] : /^(laufen|laufband)$/i.test(u) ? [3,5,10,21] : null, aus = null; if(!stufen) return null;
+    stufen.forEach(function(ab){
+      var b = saetze.filter(function(t){ return t.strecke>=ab && t.dauer && kmh(t)<=(rad ? 65 : 24); }).sort(function(x,y){ return kmh(y)-kmh(x); })[0];      /* schneller ist kein Mensch, da hat die Uhr sich vertan */
+      if(b) aus = { name:"Tempo", titel:u+": höchstes Tempo ab "+ab+" km", einheit:"km/h", kat:"sport", wert:kmh(b), genau:true, am:b.am, regeln:"Durchschnitt über mindestens "+ab+" km am Stück, in Kilometern pro Stunde." }; });
+    return aus;
+  }
+  function messTraining(t){
+    var l = [], u = t.uebung; function dazu(m, name){ if(m && m.wert>0){ m.name = m.name||name; m.uebung = u; m.tid = t.id; l.push(m); } }
+    if(t.wdh) dazu(messMass(u), "Bestwert");
+    if(t.strecke) dazu({ titel:u+": weiteste Strecke", einheit:"km", kat:"sport", wert:t.strecke, regeln:"Am Stück, Tempo egal." }, "Strecke");
+    if(t.strecke) dazu(messTempo(u, [t]));
+    if(t.dauer && !t.wdh) dazu(messZeit(u, t.dauer), "Dauer");
+    if(t.strecke && extraVon(t).hoehe>=50) dazu({ titel:u+": meiste Höhenmeter", einheit:"m", kat:"sport", wert:extraVon(t).hoehe, genau:true, regeln:"In einer Einheit, bergauf zusammengezählt." }, "Höhenmeter");
+    return l;
+  }
   function messMass(u){
     if(typeof u !== "string") return u;             /* schon ausgerechnet: Einheit oder Fortschritt */
     var f = fortschritt(u);
     function max(k){ return Math.max.apply(null, f.saetze.map(function(t){ return t[k]||0; })); }
     if(f.art==="strecke") return { titel:u+": weiteste Strecke", einheit:"km", kat:"sport", wert:max("strecke"), regeln:"Am Stück, Tempo egal." };
-    if(f.art==="zeit") return { titel:u+": längste Zeit", einheit:"Sek.", kat:"fitness", wert:max("dauer"), regeln:"Am Stück, ohne Pause. Zeit in Sekunden." };
+    if(f.art==="zeit") return messZeit(u, max("dauer"));
     if(f.mitGewicht) return { titel:u+": meistes Gewicht", einheit:"kg", kat:"fitness", wert:max("gewicht"), regeln:"Eine saubere Wiederholung reicht. Es zählt das Gewicht." };
     return { titel:u+" am Stück", einheit:"Wdh.", kat:"fitness", wert:max("wdh"), regeln:"Eine Serie ohne Absetzen, jede Wiederholung sauber." };
   }
@@ -13147,6 +13575,8 @@
     messenZeigen(u+" messen", f ? [b, f] : [b], 0);
   }
   function einheitBlatt(tag, freund){ messenZeigen("Einheit messen", messEinheit(tag), 0, freund); }
+  /* Wer ein neues Training veroeffentlicht, hat sich entschieden */
+  function messFertig(){ var m = messListe[messNr]; if(m && m.tid) uhrNeuIds(uhrNeuIds().filter(function(x){ return x!==m.tid; })); }
   function messenWahl(i){ messenZeigen(messKopf, messListe, i, messFreund); }
   function messenZeigen(titel, liste, nr, freund){
     messListe = liste; messNr = nr; messKopf = titel; messFreund = freund || null;
@@ -13159,7 +13589,7 @@
       + '<div class="eh-unter">Bisher siehst das nur du. Veröffentlicht wird erst, wenn du unten wählst. Ein Foto oder Video kannst du dazulegen, musst du aber nicht.'
       +   (m.text ? ' Dabei steht dann auch, was du gemacht hast: '+esc(m.text)+'.' : '')+'</div>'
       + (da.length ? '<div class="sec"><h2>Mitmachen</h2></div>'+da.map(function(c){
-          return '<button class="eh-karte" onclick="closeSheetModal();antreten('+c.id+','+m.wert+',0)"><span class="eh-ic'+rankTon(c)+'">'+rankZeichen(c)+'</span><span class="eh-mid"><span class="eh-t">'+esc(c.title)+'</span></span><span class="eh-mach">Mitmachen</span></button>'; }).join("") : '')
+          return '<button class="eh-karte" onclick="messFertig();closeSheetModal();antreten('+c.id+','+m.wert+',0)"><span class="eh-ic'+rankTon(c)+'">'+rankZeichen(c)+'</span><span class="eh-mid"><span class="eh-t">'+esc(c.title)+'</span></span><span class="eh-mach">Mitmachen</span></button>'; }).join("") : '')
       + '<div class="sec"><h2>'+(freund ? "Herausfordern" : "Freund herausfordern")+'</h2></div>'
       + (freunde.length ? '<div class="eh-wahl">'+freunde.map(function(n){
           return '<button type="button" data-f="'+esc(n)+'" onclick="messenAnlegen(messListe[messNr],this.dataset.f,this)">'+esc(n)+'</button>'; }).join("")+'</div>'
@@ -13167,6 +13597,105 @@
       + (freund || da.some(function(c){ return !istPrivat(c); }) ? ''
         : '<div class="sec"><h2>Als Rank veröffentlichen</h2></div><div class="eh-wahl nr-wer">'+ZUGAENGE.slice(0,2).map(function(z){
             return '<button type="button" onclick="messenAnlegen(messListe[messNr],null,this,\''+z[0]+'\')"><b>'+z[1]+'</b><span>'+z[2]+'</span></button>'; }).join("")+'</div>'));
+  }
+  /* ---------- DEINE BESTEN RANKS ----------
+     Geht das ganze Tagebuch durch und sucht, womit du am besten dastehst.
+     Am meisten zaehlt ein echter Platz in einem Rank, den es schon gibt,
+     dann wie sehr du dich gesteigert hast, dann wie deutlich ein Wert ueber
+     deinem eigenen Schnitt liegt. Jeder Vorschlag nennt seinen Grund, und
+     der laesst sich nachrechnen. Veroeffentlicht wird dabei nichts. */
+  function platzMit(ch, wert){
+    if(ch.scoreMode && ch.scoreMode!=="zahl") return null;
+    var l = rangliste(ch.id), ich = l.find(function(c){ return c.userId===myUserId; }); if(ich && Number(ich.v)>=wert) return null;      /* da steht schon mehr */
+    var andere = l.filter(function(c){ return c.userId!==myUserId; });
+    return { platz:1+andere.filter(function(c){ return Number(c.v)>=wert; }).length, von:andere.length+1 };
+  }
+  function rankVorschlaege(){
+    trainingHolen(); var aus = [], kg = koerperReihe("gewicht").pop(), frisch = Date.now()-14*864e5;
+    function pruefe(u, m, grund, punkte){
+      if(!m || !(m.wert>0)) return; m.uebung = m.uebung||u;
+      var ranks = passendeRanks(u, m), beste = null, schonDrin = false;
+      ranks.forEach(function(c){ var p = platzMit(c, m.wert); if(!p){ schonDrin = true; return; } if(!beste || p.von>beste.von) beste = { platz:p.platz, von:p.von, ch:c }; });
+      if(schonDrin && !beste) return;
+      if(beste && beste.von>1){ punkte += 60+40*(beste.von-beste.platz)/beste.von; grund = "Damit wärst du auf Platz "+beste.platz+" von "+beste.von+"."; }
+      else if(beste){ punkte += 8; }
+      aus.push({ u:u, m:m, grund:grund, punkte:punkte, platz:beste && beste.von>1 ? beste : null });
+    }
+    meineUebungen().forEach(function(u){
+      var f = fortschritt(u), n = f.tage.length, b = f.beste; if(!b) return;
+      var w = f.tage.map(function(t){ return t.w; }), schnitt = w.reduce(function(a,x){ return a+x; }, 0)/n, ueber = n>=3 ? Math.round((b.w/schnitt-1)*100) : 0, neu = n>1 && new Date(b.satz.am).getTime()>frisch;
+      var m = messMass(u); m.name = "Bestwert";
+      var punkte = Math.min(n, 15)+Math.min(Math.max(ueber, 0), 30)/2+(neu ? 12 : 0), grund = neu ? "Neuer Bestwert vom "+datumVoll(b.satz.am)+"." : ueber>=10 ? ueber+" % über deinem Schnitt aus "+n+" Trainingstagen." : n>1 ? "Dein Bestes aus "+n+" Trainingstagen." : "Dein erster Eintrag darin.";
+      if(f.mitGewicht && kg && m.wert>=kg.w){ punkte += 14*Math.min(2, m.wert/kg.w); if(!neu) grund = "Das "+zahlDe(Math.round(m.wert/kg.w*10)/10)+"-fache deines Körpergewichts."; }
+      pruefe(u, m, grund, punkte);
+      var p = messFortschritt(u); if(p && p.wert>=3) pruefe(u, p, "So viel hast du in "+FORTSCHRITT_TAGE+" Tagen zugelegt.", 22+Math.min(p.wert, 40)/2);
+      var t = messTempo(u, f.saetze); if(t) pruefe(u, t, "Dein schnellster Schnitt, am "+datumVoll(t.am)+".", Math.min(n, 15)+10+(new Date(t.am).getTime()>frisch ? 8 : 0));
+    });
+    /* Der staerkste Tag im Gym, wenn es genug Tage zum Vergleichen gibt */
+    var gym = trainingstage().map(function(d){ return [d, summe(d.saetze).kilo]; }).filter(function(x){ return x[1]; });
+    if(gym.length>=3){ var top = gym.reduce(function(a,x){ return x[1]>a[1] ? x : a; }), mitte = gym.reduce(function(a,x){ return a+x[1]; }, 0)/gym.length;
+      pruefe("", messEinheit(top[0].tag)[0], "Dein stärkster Tag im Gym, "+Math.round((top[1]/mitte-1)*100)+" % über deinem Schnitt.", 14+Math.min(30, (top[1]/mitte-1)*50)); }
+    var je = {}; return aus.sort(function(a,b){ return b.punkte-a.punkte; }).filter(function(v){ je[v.u] = (je[v.u]||0)+1; return je[v.u]<=2; }).slice(0,8);
+  }
+  /* ---- Bereit fuer dich ----
+     Ranks, fuer die das Tagebuch schon reicht, mit dem echten Platz. Ein Tipp
+     traegt den Wert ein. Auf dem Knopf steht genau, was dann alle sehen. */
+  var bereitListe = [];
+  function bereiteRanks(){
+    trainingHolen(); var je = {};
+    meineUebungen().forEach(function(u){ var l = [messMass(u), messTempo(u, saetzeVon(u)), messFortschritt(u)];
+      l.forEach(function(m){ if(m && m.wert>0) passendeRanks(u, m).forEach(function(c){ var p = platzMit(c, m.wert); if(p && (!je[c.id] || je[c.id].wert<m.wert)) je[c.id] = { ch:c, wert:m.wert, platz:p.platz, von:p.von, drin:rangliste(c.id).some(function(x){ return x.userId===myUserId; }) }; }); }); });
+    return Object.keys(je).map(function(k){ return je[k]; }).filter(function(x){ return beitritt(x.ch)!=="wartet"; }).sort(function(a,b){ return (b.von-b.platz)-(a.von-a.platz) || a.platz-b.platz; });
+  }
+  function bereitBlock(){
+    bereitListe = bereiteRanks().slice(0,3); if(!bereitListe.length) return "";
+    return '<div class="sec"><h2>Bereit für dich</h2></div><div class="eh-unter">Das hast du im Training schon geschafft.</div>'+bereitListe.map(function(x, i){
+      var e = esc(x.ch.unit||""), andere = rangliste(x.ch.id).filter(function(c){ return c.userId!==myUserId; }), z = andere.map(function(c, j){ return [j+1+(j+1>=x.platz ? 1 : 0), esc(c.user), zahlDe(c.v)]; }), ab = Math.max(0, Math.min(x.platz-2, andere.length-2));
+      z.splice(x.platz-1, 0, [x.platz, "Du", zahlDe(x.wert), 1]);
+      return '<div class="be"><div class="be-k"><span class="eh-ic'+rankTon(x.ch)+'">'+rankZeichen(x.ch)+'</span><span><b>'+esc(x.ch.title)+'</b><small>'+(x.von===1 ? "Du wärst als Erstes dabei" : "Du wärst auf Platz "+x.platz+" von "+x.von)+'</small></span></div>'
+        + (x.von>1 ? '<div class="be-l">'+z.slice(ab, ab+3).map(function(y){ return '<span'+(y[3] ? ' class="du"' : '')+'><i>'+y[0]+'</i><em>'+y[1]+'</em><b>'+y[2]+' '+e+'</b></span>'; }).join("")+'</div>' : '<div style="height:13px"></div>')
+        + '<button class="eh-knopf" onclick="rankAnnehmen('+i+',this)">'+(beitritt(x.ch)==="fragen" ? "Anfrage schicken" : (x.drin ? "Auf " : "Mit ")+zahlDe(x.wert)+" "+e+(x.drin ? " verbessern" : " antreten"))+'</button></div>'; }).join("");
+  }
+  function rankAnnehmen(i, knopf){
+    var x = bereitListe[i]; if(!x || !brauchtKonto("Dann kannst du mitmachen.", function(){ go("home"); })) return;
+    if(beitritt(x.ch)==="fragen"){ rankAnfragenStellen(x.ch.id); return; }
+    /* Wer einen Beweis verlangt, bekommt das Formular mit dem Wert darin */
+    if(x.ch.proofType && x.ch.proofType!=="alle"){ antreten(x.ch.id, x.wert, 0); return; }
+    if(!sb){ kurzMeldung("Keine Verbindung. Versuch es gleich noch einmal."); return; }
+    if(knopf) knopf.disabled = true;
+    var feld = { challenge_id:x.ch.id, user_id:myUserId, value:x.wert, published:true, in_shorts:false, compare_scope:x.ch.visibility==="privat" || x.ch.visibility==="lokal" ? x.ch.visibility : "welt" };
+    function los(){ return sb.from("clips").insert(feld).select().single(); }
+    los().then(function(r){ if(r.error && /column .* does not exist|schema cache/i.test(r.error.message||"")){ delete feld.published; delete feld.in_shorts; return los(); } return r; }).then(function(r){
+      if(r.error) throw r.error;
+      merkeVersuch(x.ch.id, x.wert, function(){}); loadData(true);
+      lobZeigen({ kopf:x.von===1 ? "Du machst den Anfang!" : x.platz===1 ? "Platz 1 gehört dir!" : x.drin ? "Verbessert!" : "Du bist drin!", unter:x.ch.title, zahlen:[[x.platz, "Platz", x.platz+"."], [x.von, x.von===1 ? "dabei" : "sind dabei"], [0, "dein Wert", zahlDe(x.wert)+" "+esc(x.ch.unit||"")]], dinge:[], stark:x.platz===1 && x.von>1 },
+        '<button class="eh-knopf" onclick="lobZu();openRank('+x.ch.id+')">Zum Rank</button><button class="tr-mehr" onclick="lobZu();rankDochNicht('+Number(r.data && r.data.id)+','+x.ch.id+','+x.wert+')">Doch nicht</button>');
+    }).then(null, function(f){ if(knopf) knopf.disabled = false; kurzMeldung("Das hat nicht geklappt: "+((f && f.message) || "keine Verbindung")); });
+  }
+  function rankDochNicht(cid, chId, wert){
+    sb.from("clips").delete().eq("id", cid).then(function(r){
+      kurzMeldung(r && r.error ? "Ließ sich nicht zurücknehmen. Du kannst den Beitrag im Rank löschen." : "Zurückgenommen."); loadData(true); });
+    sb.from("versuche").delete().eq("challenge_id", chId).eq("user_id", myUserId).eq("value", wert).then(function(){}, function(){});
+  }
+  var vorListe = [];
+  function vorschlagKarte(v, i){
+    var m = v.m, w = (m.einheit==="%" ? "+" : "")+(m.wert>=1000 ? ganz(m.wert) : zahlDe(m.wert));
+    return '<button class="eh-karte" onclick="vorschlagAuf('+i+')"><span class="eh-ic'+rankTon({ cat:m.kat })+'">'+rankZeichen({ unit:m.einheit })+'</span><span class="eh-mid"><span class="eh-t">'+esc(m.titel)+'</span><br><span class="eh-s">'+v.grund+'</span></span><span class="rv"><b>'+w+'</b>'+esc(m.einheit)+'</span></button>';
+  }
+  function vorschlagAuf(i){ var v = vorListe[i]; if(v) messenZeigen("Als Rank", [v.m], 0); }
+  function vorschlagBlock(){
+    vorListe = rankVorschlaege(); if(!vorListe.length) return "";
+    return '<div class="sec"><h2>Deine besten Ranks</h2></div><div class="eh-unter ls-wozu">Aus deinem ganzen Tagebuch ausgesucht. Öffentlich wird erst etwas, wenn du es auswählst.</div>'+vorListe.slice(0,3).map(vorschlagKarte).join("")
+      + (vorListe.length>3 ? '<button class="tr-mehr" onclick="vorschlagBlatt()">Alle '+vorListe.length+' Vorschläge</button>' : '');
+  }
+  function vorschlagBlatt(){
+    vorListe = rankVorschlaege();
+    zeigeBlatt("Deine besten Ranks", vorListe.length ? '<div class="eh-unter">Aus deinem ganzen Tagebuch ausgesucht, das Stärkste zuerst. Tipp etwas an, dann entscheidest du, wer es sieht.</div>'+vorListe.map(vorschlagKarte).join("")
+      : '<div class="eh-unter">Sobald ein paar Trainings im Tagebuch stehen, findest du hier, womit du am besten dastehst.</div>');
+  }
+  function vorschlagZeile(){
+    var v = rankVorschlaege()[0]; if(!v) return "";
+    return '<button class="uk" style="margin-top:12px" onclick="vorschlagBlatt()"><i class="ton-s">'+ICON_FUNKE+'</i><span><b>Dein stärkster Rank gerade</b><small>'+esc(v.m.titel)+', '+(v.m.einheit==="%" ? "+" : "")+zahlDe(v.m.wert)+' '+esc(v.m.einheit)+'. '+v.grund+'</small></span><em>›</em></button>';
   }
   /* Vom Profil eines Freundes aus: erst die Person, dann die Übung */
   function herausfordern(name){
@@ -13193,7 +13722,7 @@
     sb.from("challenges").insert(neu).select().single().then(function(r){
       if(r.error){ schief("Das hat nicht geklappt: "+r.error.message); return; }
       var id = r.data.id;
-      function weiter(){ closeSheetModal(); loadData(true); antreten(id, m.wert, 0); }
+      function weiter(){ messFertig(); closeSheetModal(); loadData(true); antreten(id, m.wert, 0); }
       if(!p){ weiter(); return; }
       return sb.from("rank_invites").insert({ from_user:myUserId, to_user:p.id, challenge_id:id }).then(function(e){
         if(e.error) return e;

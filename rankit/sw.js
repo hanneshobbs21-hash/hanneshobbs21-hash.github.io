@@ -1,5 +1,5 @@
 /* rankit service worker — install + offline shell + notifications */
-const CACHE = "rankit-v94";
+const CACHE = "rankit-v95";
 /* Die Bibliothek fuer Datenbank und Anmeldung liegt woanders. Ohne sie startet
    die App nicht, also gehoert sie in den Vorrat. Die Nummer in der Adresse
    steht fest, darum kann die Datei nie veralten. */
